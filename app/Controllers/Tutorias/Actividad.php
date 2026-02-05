@@ -36,7 +36,7 @@ class Actividad extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/actividades/actividades_crear')
                     . view('templates/footer')
             )

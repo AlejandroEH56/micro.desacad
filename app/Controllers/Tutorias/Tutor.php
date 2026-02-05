@@ -35,7 +35,7 @@ class Tutor extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_tutores')
                     . view('templates/footer')
             )
@@ -61,7 +61,7 @@ class Tutor extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_agregar')
                     . view('templates/footer')
             )

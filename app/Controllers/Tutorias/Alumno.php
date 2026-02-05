@@ -36,7 +36,7 @@ class Alumno extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/alumnos/alumno_ver')
                     . view('templates/footer')
             )
@@ -58,7 +58,7 @@ class Alumno extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/alumnos/alumnos_crear')
                     . view('templates/footer')
             )

@@ -33,7 +33,7 @@ class Tutorado extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_lista')
                     . view('templates/footer')
             )
@@ -56,7 +56,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/Tutoria', $data)
                     . view('Tutorias/tutorado/tutor_editar')
                     . view('templates/footer')
             )
@@ -128,7 +128,7 @@ class Tutorado extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutoria_mostrar')
                     . view('templates/footer')
             )
@@ -160,7 +160,7 @@ class Tutorado extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutoria_crear')
                     . view('templates/footer')
             )
@@ -221,7 +221,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_addTutorados')
                     . view('templates/footer')
             )
@@ -271,7 +271,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_tutorados')
                     . view('templates/footer')
             )
@@ -314,7 +314,7 @@ class Tutorado extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_tutor')
                     . view('templates/footer')
             )
@@ -338,7 +338,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_participantes')
                     . view('templates/footer')
             )
@@ -359,7 +359,7 @@ class Tutorado extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutoria_tutorias')
                     . view('templates/footer')
             )
@@ -385,7 +385,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutorado_tutorados')
                     . view('templates/footer')
             )
@@ -416,7 +416,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutoria_asistencia')
                     . view('templates/footer')
             )
@@ -482,7 +482,7 @@ class Tutorado extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/tutorado/tutoria_acreditar')
                     . view('templates/footer')
             )

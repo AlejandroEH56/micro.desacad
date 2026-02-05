@@ -34,7 +34,7 @@ class Periodo extends BaseController
 
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/periodo/periodo_ver')
                     . view('templates/footer')
             )
@@ -55,7 +55,7 @@ class Periodo extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/periodo/periodo_crear')
                     . view('templates/footer')
             )
@@ -110,7 +110,7 @@ class Periodo extends BaseController
         if ($this->request->is('get')) {
             return $this->response
                 ->setBody(
-                    view('templates/header', $data)
+                    view('templates/headerTutoria', $data)
                         . view('Tutorias/periodo/periodo_editar')
                         . view('templates/footer')
                 )

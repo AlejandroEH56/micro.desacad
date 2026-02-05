@@ -18,7 +18,7 @@ class Menu extends BaseController
         ];
         return $this->response
             ->setBody(
-                view('templates/header', $data)
+                view('templates/headerTutoria', $data)
                     . view('Tutorias/dashboard_TA')
                     . view('templates/footer')
             )
