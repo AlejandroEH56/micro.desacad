@@ -231,8 +231,8 @@
 
     <header>
         <section>
-            <img class="im" src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/post_logo_educ.jpg'))?>">
-            <img class="ima" src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/TecNM_logo.png'))?>">
+            <img class="im" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/post_logo_educ.jpg'))?>">
+            <img class="ima" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/TecNM_logo.png'))?>">
         </section>
     </header>
     <body>

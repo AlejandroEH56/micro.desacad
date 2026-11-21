@@ -242,7 +242,7 @@
             <thead>
                 
                 <tr>
-                    <td width="15%" rowspan="3" ><img src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/post_logo_educ.jpg'))?>" height="100px" width="100%"></td>
+                    <td width="15%" rowspan="3" ><img src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/post_logo_educ.jpg'))?>" height="100px" width="100%"></td>
                     <td width="45%"rowspan="2"><b>Plan de Sesión</b></td>
                     <td width="15%"rowspan="1"><b>Código:</b> M00-SC-DP-020-R10</td>
                 </tr>

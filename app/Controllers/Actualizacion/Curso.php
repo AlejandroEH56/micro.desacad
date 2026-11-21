@@ -142,7 +142,7 @@ class Curso extends BaseController {
         $curso->Termina      = $post['Termina'];
         $curso->Objetivo     = $post['Objetivo'];
         $curso->Lugar        = $post['Lugar'];
-        $curso->Requerimento = $post['Requerimiento'];
+        $curso->Requerimiento = $post['Requerimiento'];
         $curso->Perfil       = $post['Perfil'];
         $curso->Duracion     = $post['Duracion'];
         $curso->Horario      = $post['Horario'];

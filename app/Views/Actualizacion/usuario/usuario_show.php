@@ -22,8 +22,6 @@ use App\Controllers\Actualizacion\Usuario;
                     <div class="card mb-4">
                         <div class="card-header">Datos del usuario</div>
                         <div class="card-body">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="Id" value="<?= esc($usuario->Id) ?>">
                             <div class="card-body">
                                 <table class="table">
                                     <tbody>
@@ -57,11 +55,11 @@ use App\Controllers\Actualizacion\Usuario;
                                         </tr>
                                         <tr>
                                             <th>Nivel Academico</th>
-                                            <td class="text-start"><?= esc($usuario->Carrera) ?></td>
+                                            <td class="text-start"><?= esc($usuario->Carrera ?? 'Sin grado registrado') ?></td>
                                         </tr>
                                         <tr>
                                             <th>Puesto</th>
-                                            <td class="text-start"><?= esc($usuario->Cargo) ?></td>
+                                            <td class="text-start"><?= esc($usuario->Cargo ?? 'Sin puesto asignado') ?></td>
                                         </tr>
 
                                     </tbody>

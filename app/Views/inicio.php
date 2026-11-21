@@ -3,7 +3,7 @@
 use App\Controllers\Actualizacion\Curso;
 
 $ID = session()->get('usuario')->Id
-?>
+    ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -15,9 +15,11 @@ $ID = session()->get('usuario')->Id
     <meta name="author" content="" />
     <title>Menú Principal</title>
     <link href="css/styles.css" rel="stylesheet" />
-    <link rel="icon" type="image/x-icon" href="<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/TecNM_logo.png')) ?>" />
-    <script data-search-pseudo-elements defer src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/js/all.min.js" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js" crossorigin="anonymous"></script>
+    <link rel="icon" type="image/png" href="<?= base_url('logos/TecNM_logo.png') ?>" />
+    <script data-search-pseudo-elements defer
+        src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/js/all.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js"
+        crossorigin="anonymous"></script>
 </head>
 
 <body class="bg-primary">
@@ -44,7 +46,8 @@ $ID = session()->get('usuario')->Id
                                     </div>
                                 </div>
                                 <div class="card-footer bg-transparent px-5 py-4">
-                                    <div class="small text-center"><a class="btn btn-block btn-primary" href="<?= url_to('\\' . Curso::class . '::showAll') ?>">Acceder</a></div>
+                                    <div class="small text-center"><a class="btn btn-block btn-primary"
+                                            href="<?= url_to('\\' . Curso::class . '::showAll') ?>">Acceder</a></div>
                                 </div>
                             </div>
                         </div>
@@ -61,7 +64,8 @@ $ID = session()->get('usuario')->Id
                                     </div>
                                 </div>
                                 <div class="card-footer bg-transparent px-5 py-4">
-                                    <div class="small text-center"><a class="btn btn-block btn-secondary" href="<?= base_url('da/rol/curso/visualizar/' . $ID) ?>">Acceder</a></div>
+                                    <div class="small text-center"><a class="btn btn-block btn-secondary"
+                                            href="<?= base_url('da/rol/curso/visualizar/' . $ID) ?>">Acceder</a></div>
                                 </div>
                             </div>
                         </div>
@@ -77,7 +81,8 @@ $ID = session()->get('usuario')->Id
                                     </div>
                                 </div>
                                 <div class="card-footer bg-transparent px-5 py-4">
-                                    <div class="small text-center"><a class="btn btn-block btn-success" href="<?= base_url('da/rol/curso/imparte/' . $ID) ?>">Acceder</a></div>
+                                    <div class="small text-center"><a class="btn btn-block btn-success"
+                                            href="<?= base_url('da/rol/curso/imparte/' . $ID) ?>">Acceder</a></div>
                                 </div>
                             </div>
                         </div>
@@ -94,7 +99,8 @@ $ID = session()->get('usuario')->Id
                                     </div>
                                 </div>
                                 <div class="card-footer bg-transparent px-5 py-4">
-                                    <div class="small text-center"><a class="btn btn-block btn-warning" href="<?= base_url('ta/rol/tutorado/inicio') ?>">Acceder</a></div>
+                                    <div class="small text-center"><a class="btn btn-block btn-warning"
+                                            href="<?= base_url('ta/rol/tutorado/inicio') ?>">Acceder</a></div>
                                 </div>
                             </div>
                         </div>
@@ -118,7 +124,8 @@ $ID = session()->get('usuario')->Id
             </footer>
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
     <script src="js/scripts.js"></script>
 </body>
 

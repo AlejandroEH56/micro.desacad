@@ -37,7 +37,7 @@ class AlumnoModel extends Model
     public function findCarrera()
     {
         $sql = <<<EOL
-            SELECT * FROM carrera
+            SELECT * FROM programa_educativo
             EOL;
         $query = $this->db->query($sql);
         $rows = $query->getCustomResultObject(Alumno::class);

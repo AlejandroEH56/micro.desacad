@@ -5,12 +5,16 @@
     "homepage": "https://codeigniter.com",
     "license": "MIT",
     "require": {
-        "php": "^7.4 || ^8.0",
-        "codeigniter4/framework": "^4.0",
-        "dompdf/dompdf": "^2.0",
+        "php": "^8.3",
+        "ext-gd": "*",
+        "ext-mysqli": "*",
+        "ext-pdo_sqlite": "*",
+        "codeigniter4/framework": "^4.7.6",
+        "dompdf/dompdf": "^3.1",
         "owasp/phprbac": "2.0.*@dev"
     },
     "require-dev": {
+        "ext-sqlite3": "*",
         "fakerphp/faker": "^1.9",
         "mikey179/vfsstream": "^1.6"
     },

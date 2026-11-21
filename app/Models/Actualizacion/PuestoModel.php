@@ -7,7 +7,7 @@ use CodeIgniter\Model;
 
 class PuestoModel extends Model
 {
-    protected $table      = 'puestos';
+    protected $table      = 'usuario_puesto';
     protected $primaryKey = 'Id';
 
     protected $useAutoIncrement = true;

@@ -115,9 +115,13 @@ class Tutorado extends BaseController
      */
     public function showTutorias(int $id_grupo): ResponseInterface
     {
+        $grupo = $this->tutoradoM->grupoId($id_grupo);
+        if ($grupo === null) {
+            throw PageNotFoundException::forPageNotFound('No se encontró el grupo de tutorías.');
+        }
+
         $model = model(TutoriaModel::class);
         $tutorias = $model->findTutorias($id_grupo);
-        $grupo      = $this->tutoradoM->grupoIdTutoria($id_grupo);
 
         $data = [
             'title' => 'Tutorias del Grupo',

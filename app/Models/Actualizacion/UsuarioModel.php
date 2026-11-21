@@ -324,7 +324,7 @@ class UsuarioModel extends Model
         return $rows;
     }
 
-    public function userCuenta(int $id_usuario)
+    public function userCuenta(int $id_usuario): ?Usuario
     {
         $sql = <<<EOL
             SELECT 
@@ -332,7 +332,7 @@ class UsuarioModel extends Model
                 u.Nombre,
                 u.Primer_Apellido,
                 u.Segundo_Apellido,
-                substring_index(group_concat(g.Siglas ORDER BY g.Id DESC), ',', 1) AS Grado,
+                g.Siglas AS Grado,
                 g.Nivel,
                 g.Nombre AS Carrera,
                 u.Sexo,
@@ -340,20 +340,28 @@ class UsuarioModel extends Model
                 u.Curp,
                 u.Email,
                 IF(u.sexo = 'M', o.Cargo_M, o.Cargo_H) AS Cargo,
-                o.Nombre As Puesto
-            FROM
-                    usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
-                WHERE 
-                    u.Id = $id_usuario
-            AND IF(up.Termina IS NOT NULL, up.termina >= @cuando, TRUE)
-            GROUP BY
-                u.Id, up.Id_Usuario, up.Id_Organigrama, o.Id, g.Id;
+                o.Nombre AS Puesto
+            FROM usuario AS u
+            LEFT JOIN usuario_puesto AS up ON up.Id = (
+                SELECT p.Id
+                FROM usuario_puesto AS p
+                WHERE p.Id_Usuario = u.Id
+                    AND p.Inicia <= CURRENT_DATE
+                    AND (p.Termina IS NULL OR p.Termina >= CURRENT_DATE)
+                ORDER BY p.Inicia DESC, p.Id DESC
+                LIMIT 1
+            )
+            LEFT JOIN organigrama AS o ON o.Id = up.Id_Organigrama
+            LEFT JOIN grado AS g ON g.Id = (
+                SELECT grado.Id
+                FROM grado
+                WHERE grado.Id_Usuario = u.Id
+                ORDER BY grado.Id DESC
+                LIMIT 1
+            )
+            WHERE u.Id = ?
             EOL;
-        $query = $this->db->query($sql);
-        $rows = $query->getRow(1, \App\Entities\Actualizacion\Usuario::class);
-        return $rows;
+
+        return $this->db->query($sql, [$id_usuario])->getCustomRowObject(0, Usuario::class);
     }
 }

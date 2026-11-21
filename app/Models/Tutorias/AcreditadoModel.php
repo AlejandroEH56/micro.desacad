@@ -6,7 +6,8 @@ use CodeIgniter\Model;
 
 class AcreditadoModel extends Model
 {
-    protected $table            = 'tutorias';
+    protected $DBGroup          = 'tutorias';
+    protected $table            = 'acreditado';
     protected $primaryKey       = 'Id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';

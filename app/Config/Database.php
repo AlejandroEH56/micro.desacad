@@ -25,7 +25,7 @@ class Database extends Config
      * The default database connection.
      */
     public array $default = [
-        'DSN'      => '',
+        'DSN' => '',
         'hostname' => 'localhost',
         'username' => 'desarrollo',
         'password' => '123456Aa@',
@@ -33,22 +33,22 @@ class Database extends Config
         'DBDriver' => 'MySQLi',
         'DBPrefix' => '',
         'pConnect' => false,
-        'DBDebug'  => true,
-        'charset'  => 'utf8',
+        'DBDebug' => true,
+        'charset' => 'utf8',
         'DBCollat' => 'utf8_general_ci',
-        'swapPre'  => '',
-        'encrypt'  => false,
+        'swapPre' => '',
+        'encrypt' => false,
         'compress' => false,
         'strictOn' => false,
         'failover' => [],
-        'port'     => 3306,
+        'port' => 3306,
     ];
 
     /*
      * Conexión para las tablas de Tutorías Académicas.
      */
     public array $tutorias = [
-        'DSN'      => '',
+        'DSN' => '',
         'hostname' => 'localhost',
         'username' => 'desarrollo',
         'password' => '123456Aa@',
@@ -56,54 +56,54 @@ class Database extends Config
         'DBDriver' => 'MySQLi',
         'DBPrefix' => '',
         'pConnect' => false,
-        'DBDebug'  => true,
-        'charset'  => 'utf8',
+        'DBDebug' => true,
+        'charset' => 'utf8',
         'DBCollat' => 'utf8mb4_es_0900_ai_ci',
-        'swapPre'  => '',
-        'encrypt'  => false,
+        'swapPre' => '',
+        'encrypt' => false,
         'compress' => false,
         'strictOn' => false,
         'failover' => [],
-        'port'     => 3306,
+        'port' => 3306,
     ];
 
     /**
      * This database connection is used when
      * running PHPUnit database tests.
      */
-//	public string $defaultGroup = 'tests';
+    //	public string $defaultGroup = 'tests';
     public array $tests = [
-        'DSN'         => '',
-        'hostname'    => '127.0.0.1',
-        'username'    => '',
-        'password'    => '',
-        'database'    => ':memory:',
-        'DBDriver'    => 'SQLite3',
-        'DBPrefix'    => 'db_',  // Needed to ensure we're working correctly with prefixes live. DO NOT REMOVE FOR CI DEVS
-        'pConnect'    => false,
-        'DBDebug'     => true,
-        'charset'     => 'utf8',
-        'DBCollat'    => 'utf8_general_ci',
-        'swapPre'     => '',
-        'encrypt'     => false,
-        'compress'    => false,
-        'strictOn'    => false,
-        'failover'    => [],
-        'port'        => 3306,
+        'DSN' => '',
+        'hostname' => '127.0.0.1',
+        'username' => '',
+        'password' => '',
+        'database' => ':memory:',
+        'DBDriver' => 'SQLite3',
+        'DBPrefix' => 'db_',  // Needed to ensure we're working correctly with prefixes live. DO NOT REMOVE FOR CI DEVS
+        'pConnect' => false,
+        'DBDebug' => true,
+        'charset' => 'utf8',
+        'DBCollat' => 'utf8_general_ci',
+        'swapPre' => '',
+        'encrypt' => false,
+        'compress' => false,
+        'strictOn' => false,
+        'failover' => [],
+        'port' => 3306,
         'foreignKeys' => true,
         'busyTimeout' => 1000,
     ];
 
     public function __construct()
     {
-       parent::__construct();
+        parent::__construct();
 
         // Ensure that we always set the database group to 'tests' if
         // we are currently running an automated test suite, so that
         // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
-           $this->defaultGroup = 'tests';
-//	$this->defaultGroup = ENVIRONMENT;
+            $this->defaultGroup = 'tests';
+            //	$this->defaultGroup = ENVIRONMENT;
         }
-	}
+    }
 }

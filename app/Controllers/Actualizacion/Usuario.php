@@ -31,28 +31,25 @@ class Usuario extends BaseController
 
     public function userShow(int $id = 0)
     {
-        $model = model(UsuarioModel::class);
-
-        $usuario = $model->userCuenta($id);
-
         $data = [
             'title' => 'Usuario',
-            'usuario' => $usuario,
+            'usuario' => $this->findAccount($id),
             'id_usuario' => $id,
         ];
-        $pmodel = model(UsuarioModel::class);
-        $puestos = $pmodel->userPuesto();
-        $npuestos = [];
-        foreach ($puestos as $p) {
-            $npuestos[$p->Id] = $p->Nombre;
-        }
-
-        $data['puestos'] = $npuestos;
         return view('templates/header', $data)
             . view('Actualizacion/usuario/usuario_show', $data)
             . view('templates/footer');
     }
 
+    private function findAccount(int $id): UsuarioEntity
+    {
+        $usuario = model(UsuarioModel::class)->userCuenta($id);
+        if ($usuario === null) {
+            throw PageNotFoundException::forPageNotFound('No se encontró el usuario.');
+        }
+
+        return $usuario;
+    }
 
     /**
      * Crea un nuevo usuario con puesto y rol
@@ -182,12 +179,9 @@ class Usuario extends BaseController
 
     public function update(int $id = 0)
     {
-
-        $model = model(UsuarioModel::class);
-
         $data = [
             'title'  => 'Actualiza el usuario',
-            'usuario' => $model->userCuenta($id),
+            'usuario' => $this->findAccount($id),
             'id_usuario' => $id,
         ];
         $pmodel = model(UsuarioModel::class);
@@ -229,12 +223,9 @@ class Usuario extends BaseController
 
     public function updateAccount(int $id = 0)
     {
-
-        $model = model(UsuarioModel::class);
-
         $data = [
             'title'  => 'Actualiza la cuenta usuario',
-            'usuario' => $model->userCuenta($id),
+            'usuario' => $this->findAccount($id),
             'id_usuario' => $id,
         ];
         $pmodel = model(UsuarioModel::class);
@@ -279,40 +270,42 @@ class Usuario extends BaseController
             ->with('message', 'Puesto actualizado correctamente');
     }
 
-    /**
-     * Agegar un puesto extra a un usuario
-     */
-
-
-    public function addNewPuesto()
+    public function actualizar()
     {
         $model = model(UsuarioModel::class);
 
-        $id = $this->request->getpost('Id');
-        $post = $this->request->getPost(['Nombre', 'Primer_Apellido', 'Segundo_Apellido', 'Curp', 'Rfc', 'Sexo']);
+        $post = $this->request->getPost(['Id', 'Nombre', 'Primer_Apellido', 'Segundo_Apellido', 'Curp', 'Rfc', 'Sexo']);
 
         $sonValidos = $this->validateData($post, [
-            'Nombre'            => 'required|max_length[255]|min_length[3]',
-            'Primer_Apellido'   => 'required|max_length[255]|min_length[3]',
+            'Id'               => 'required|is_natural_no_zero',
+            'Nombre'           => 'required|max_length[255]|min_length[3]',
+            'Primer_Apellido'  => 'required|max_length[255]',
+            'Segundo_Apellido' => 'permit_empty|max_length[255]',
+            'Curp'             => 'permit_empty|max_length[19]',
+            'Rfc'              => 'permit_empty|max_length[14]',
+            'Sexo'             => 'required|in_list[H,M]',
         ]);
 
         if (! $sonValidos) {
             return redirect()->back()->withInput();
         }
-
-
-
-        $model->update($id, $post);
+        $id = (int) $post['Id'];
+        if ($model->get($id) === null) {
+            throw PageNotFoundException::forPageNotFound('No se encontró el usuario.');
+        }
+        unset($post['Id']);
+        if (!$model->update($id, $post)) {
+            return redirect()->back()->withInput();
+        }
         return $this->response->redirect(url_to('\\' . Usuario::class . '::showAll'));
     }
     public function updateGrado(int $id = 0)
     {
         helper('form');
-        $model = model(UsuarioModel::class);
 
         $data = [
             'title' => 'Agrega un grupo',
-            'usuario' => $model->userCuenta($id),
+            'usuario' => $this->findAccount($id),
             'id_usuario' => $id,
         ];
 
