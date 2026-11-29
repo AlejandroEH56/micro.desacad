@@ -58,3 +58,24 @@ python3 tests/smoke_local.py
 ```
 
 La prueba comprueba el inicio de sesión, los permisos administrativos, la ficha de usuario, la creación de cursos y tutorías, la asistencia y los PDF de ambos módulos. Cada ejecución agrega un curso y una tutoría de prueba. Para ejecutar también las cinco pruebas de la plantilla, usa PHPUnit 9.6 con `phpunit --no-coverage`.
+
+## 4. Consultar y publicar la documentación
+
+El sitio presenta el [índice de `docs/`](docs/README.md) y los documentos Markdown enlazados en él. La navegación se actualiza al editar ese índice. Los enlaces al código y a las pruebas abren la rama `develop` en GitHub.
+
+Para previsualizarlo desde la raíz del repositorio, ejecuta:
+
+```sh
+python3 -m http.server 8082 --bind 127.0.0.1 --directory docs
+```
+
+Abre [la documentación local](http://127.0.0.1:8082/). El sitio estático funciona con JavaScript y usa una copia local de [markdown-it 15.0.3](https://github.com/markdown-it/markdown-it/tree/15.0.3), distribuida con su [licencia MIT](docs/assets/markdown-it/LICENSE).
+
+Para publicarlo, revisa primero los documentos de diagnóstico y remediación. La publicación estándar de GitHub Pages deja el contenido disponible públicamente.
+
+1. Sube los archivos del sitio a `develop`.
+2. En el repositorio de GitHub, abre **Settings → Pages**.
+3. Elige **Deploy from a branch**, selecciona `develop` y la carpeta `/docs`, y guarda.
+4. Abre la URL que GitHub muestre en **Settings → Pages** cuando termine el despliegue.
+
+Para esta configuración no hace falta un flujo adicional de GitHub Actions. [Guía de configuración de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)

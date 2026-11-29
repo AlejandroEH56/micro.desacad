@@ -1,0 +1,371 @@
+:root {
+    color-scheme: light;
+    --canvas: #f6f8fb;
+    --surface: #fff;
+    --ink: #19273d;
+    --muted: #516178;
+    --border: #dce4ee;
+    --accent: #21559d;
+    --active: #e7effc;
+    --header: #162943;
+    --header-muted: #c9d7ea;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    line-height: 1.6;
+}
+
+a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+a:hover {
+    text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+    outline: 2px solid #3a79c9;
+    outline-offset: 3px;
+}
+
+.skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 1rem;
+    z-index: 2;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    border-radius: 0.4rem;
+    transform: translateY(-150%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.site-header {
+    background: var(--header);
+    color: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.site-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 88rem;
+    min-height: 4rem;
+    margin: 0 auto;
+    padding: 0.6rem clamp(1rem, 4vw, 3rem);
+}
+
+.site-header a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-header a:hover {
+    text-decoration: underline;
+}
+
+.brand {
+    font-weight: 730;
+    line-height: 1.15;
+}
+
+.site-label {
+    border-left: 1px solid #405577;
+    color: var(--header-muted);
+    padding-left: 1rem;
+    font-size: 0.87rem;
+}
+
+.repository-link {
+    margin-left: auto;
+    font-size: 0.87rem;
+}
+
+.menu-button {
+    display: none;
+    padding: 0.3rem 0.6rem;
+    color: inherit;
+    background: transparent;
+    border: 1px solid #637896;
+    border-radius: 0.35rem;
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: clamp(1.2rem, 3vw, 2.8rem);
+    max-width: 88rem;
+    min-height: calc(100vh - 4rem);
+    margin: 0 auto;
+    padding: 2.3rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+
+.sidebar,
+.page-outline {
+    position: sticky;
+    top: 6.3rem;
+    align-self: start;
+    max-height: calc(100vh - 7.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.sidebar {
+    border-right: 1px solid var(--border);
+    padding-right: 1rem;
+}
+
+.sidebar ul,
+.page-outline ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sidebar h2,
+.page-outline h2 {
+    margin: 1.3rem 0 0.3rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.sidebar h2 {
+    padding: 0 0.62rem;
+}
+
+.sidebar a {
+    display: block;
+    border-radius: 0.4rem;
+    padding: 0.36rem 0.62rem;
+    color: var(--ink);
+    line-height: 1.4;
+    font-size: 0.91rem;
+    text-decoration: none;
+}
+
+.sidebar a:hover,
+.sidebar a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--active);
+}
+
+.sidebar a[aria-current="page"] {
+    font-weight: 700;
+}
+
+.reading-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.5rem;
+    min-width: 0;
+    scroll-margin-top: 5rem;
+}
+
+.document {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.85rem;
+    padding: clamp(1.1rem, 4vw, 3rem);
+    overflow-wrap: anywhere;
+}
+
+.document h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.85rem, 4vw, 2.8rem);
+    letter-spacing: -0.04em;
+    line-height: 1.12;
+}
+
+.document h2 {
+    margin: 2.15rem 0 0.7rem;
+    font-size: 1.48rem;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+}
+
+.document h3 {
+    margin: 1.55rem 0 0.45rem;
+    font-size: 1.14rem;
+    line-height: 1.35;
+}
+
+.document :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: 5rem;
+}
+
+.document p,
+.document ul,
+.document ol {
+    margin: 0 0 1rem;
+}
+
+.document > :last-child {
+    margin-bottom: 0;
+}
+
+.status {
+    color: var(--muted);
+}
+
+.document code {
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size: 0.88em;
+    background: #eef2f7;
+    color: #253956;
+    border-radius: 0.22rem;
+    padding: 0.12em 0.3em;
+}
+
+.document pre {
+    overflow-x: auto;
+    padding: 0.95rem 1.1rem;
+    border-radius: 0.55rem;
+    color: #eff5ff;
+    background: #1c2e48;
+}
+
+.document pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+}
+
+.table-scroll {
+    overflow-x: auto;
+    margin: 1rem 0 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.55rem;
+}
+
+.document table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.91rem;
+}
+
+.document th,
+.document td {
+    border-bottom: 1px solid var(--border);
+    padding: 0.68rem 0.8rem;
+    vertical-align: top;
+    text-align: left;
+}
+
+.document th {
+    background: #eef3f9;
+}
+
+.document td:first-child {
+    min-width: 9rem;
+}
+
+.document tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.page-outline {
+    border-left: 1px solid var(--border);
+    padding-left: 1rem;
+}
+
+.page-outline h2 {
+    margin-top: 0;
+}
+
+.page-outline a {
+    display: block;
+    color: var(--muted);
+    font-size: 0.83rem;
+    line-height: 1.4;
+    padding: 0.28rem 0;
+    text-decoration: none;
+}
+
+.page-outline a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+@media (min-width: 72rem) {
+    .reading-layout:has(.page-outline:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr) 10rem;
+    }
+}
+
+@media (max-width: 71.99rem) {
+    .page-outline {
+        display: none;
+    }
+}
+
+@media (max-width: 49rem) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: 1rem;
+    }
+
+    .menu-button {
+        display: block;
+        margin-left: auto;
+    }
+
+    .repository-link {
+        margin-left: 0;
+    }
+
+    .sidebar {
+        position: static;
+        max-height: none;
+        padding: 0.4rem 0 0.7rem;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar:not(.is-open) {
+        display: none;
+    }
+
+    .document table {
+        min-width: 28rem;
+    }
+}
+
+@media (max-width: 32rem) {
+    .site-header-inner {
+        gap: 0.65rem;
+    }
+
+    .site-label {
+        display: none;
+    }
+
+    .repository-link {
+        font-size: 0.8rem;
+    }
+}

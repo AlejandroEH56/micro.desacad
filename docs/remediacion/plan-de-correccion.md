@@ -11,7 +11,7 @@ El plan parte de la revisión `5827ae3` de `develop` del 29 de noviembre de 2026
 | 3. Operaciones y formularios | Migrar escrituras GET, corregir la encuesta y reparar el alta de usuario, puesto, grado, periodos y plan de sesión. | Formularios, controladores y rutas coinciden. Los errores se muestran y las entradas inválidas se rechazan antes de escribir. |
 | 4. Integridad y cierre | Aplicar reglas confirmadas de cupo, asistencia, acreditación y constancias. Resolver las rutas sin implementación. | Pasan los casos MySQL de concurrencia y fallo parcial, la suite PHP y el recorrido HTTP de ambos módulos. |
 
-Antes de cambiar permisos, confirmar quién administra cada catálogo, qué puede ver un tutor de su grupo y quién puede consultar o descargar canalizaciones. Mantener explícitas las asignaciones instructor–curso. Para probarlas, preparar al menos dos tutores, dos instructores y registros separados. La semilla administrativa actual cubre el recorrido nominal. [Flujos y roles](../diagnostico/estado-del-proyecto.md#flujos-del-sistema) · [Cobertura actual](../pruebas/resultados-y-cobertura.md#pruebas-realizadas)
+Antes de cambiar permisos, confirmar quién administra cada catálogo, qué puede ver un tutor de su grupo y quién puede consultar o descargar canalizaciones. Mantener explícitas las asignaciones instructor–curso. Para probarlas, preparar al menos dos tutores, dos instructores y registros separados. La semilla administrativa actual cubre el recorrido nominal. [Flujos y roles](../diagnostico/estado-del-proyecto.md#flujos-del-sistema) · [Cobertura actual](../pruebas/resultados-y-cobertura.md#verificación-posterior-a-la-remediación)
 
 ## Corrección de los hallazgos de seguridad
 
