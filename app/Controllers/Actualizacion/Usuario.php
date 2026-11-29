@@ -3,6 +3,9 @@
 namespace App\Controllers\Actualizacion;
 
 use App\Controllers\BaseController;
+use Config\Database;
+use RuntimeException;
+use Throwable;
 use App\Models\Actualizacion\UsuarioModel;
 use App\Entities\Actualizacion\Usuario as UsuarioEntity;
 use App\Models\Actualizacion\GradoModel;
@@ -86,13 +89,13 @@ class Usuario extends BaseController
             'Rfc'               => 'required|max_length[13]',
             'Sexo'              => 'required|in_list[H,M]',
             'Email'             => 'required|max_length[254]|valid_email|is_unique[usuario.Email]',
-            'Id_Organigrama'    => 'required|numeric',
+            'Id_Organigrama'    => 'required|is_natural_no_zero|is_not_unique[organigrama.Id]',
             'Password'          => 'required|max_length[255]|min_length[10]',
             'pass_confirm'      => 'required|max_length[255]|matches[Password]',
             'Nivel'             => 'required|in_list[Licenciatura,Especialidad,Maestria,Doctorado]',
             'Carrera'           => 'required|max_length[255]|min_length[3]',
             'Nombre_C'          => 'required|max_length[255]|min_length[3]',
-            'Siglas'            => 'required|max_length[255]|min_length[1]',
+            'Siglas'            => 'required|max_length[50]',
         ]);
 
         if (! $sonValidos) {
@@ -120,19 +123,70 @@ class Usuario extends BaseController
         $grado['Nombre']          = $post['Nombre_C'];
         $grado['Siglas']            = $post['Siglas'];
 
-        $model->save($usuario); // Se guarda al ususario
-        $Id_Usuario = $model->insertID();
-        $modelg->addGrado($Id_Usuario, $grado);
-        // En la función addPuesto usuarioModel para guardar puesto
-        $modelp->addPuesto($Id_Usuario, $post['Id_Organigrama']);
-        // En la función addGrado usuarioModel para guardar grado
+        $saved = $this->saveWithPosition((int) $post['Id_Organigrama'], static function () use ($model, $modelg, $usuario, $grado): int {
+            $userId = $model->insert($usuario);
+            if (!$userId || !$modelg->addGrado((int) $userId, $grado)) {
+                throw new RuntimeException('No se pudo guardar el usuario y su grado.');
+            }
 
-        if (!$this->asignarRol($post['Id_Organigrama'], $Id_Usuario)) {
-            // Manejar el caso en que no se pudo asignar el rol
-            return redirect()->to(url_to('\\' . Usuario::class . '::create'))->withInput()->with('errors', 'No se pudo asignar el rol');
+            return (int) $userId;
+        });
+
+        return redirect()->to(url_to('\\' . self::class . '::create'))
+            ->with($saved ? 'mensaje' : 'error', $saved ? 'Usuario creado.' : 'No se pudo crear la cuenta con el puesto seleccionado.');
+    }
+
+    private function saveWithPosition(int $organigramId, callable $prepareUser): bool
+    {
+        $db = Database::connect();
+        if (!$db->transBegin()) {
+            return false;
         }
 
-        return $this->response->redirect(url_to('\\' . Usuario::class . '::create'));
+        $roleId = $this->obtenerOrganigramaRolID($organigramId);
+        $positionId = 0;
+        $assigned = false;
+        $committed = false;
+
+        try {
+            $rbac = service('rbac');
+            $prefix = $rbac->tablePrefix();
+            $role = \Jf::$Db->prepare("SELECT ID FROM {$prefix}roles WHERE ID = ?");
+            $role->execute([$roleId]);
+            if (!$role->fetchColumn()) {
+                throw new RuntimeException('El rol asociado al puesto no existe.');
+            }
+
+            $userId = $prepareUser($db);
+            $positionId = model(PuestoModel::class)->addPuesto($userId, $organigramId);
+            if (!$positionId || !$db->transStatus()) {
+                throw new RuntimeException('No se pudo guardar el puesto.');
+            }
+
+            $assigned = $rbac->Users->assign($roleId, $positionId);
+            if (!$assigned) {
+                throw new RuntimeException('No se pudo asignar el rol al puesto.');
+            }
+
+            $committed = $db->transCommit();
+
+            return $committed;
+        } catch (Throwable $exception) {
+            log_message('error', 'No se pudo guardar el puesto y su rol: {message}', ['message' => $exception->getMessage()]);
+
+            return false;
+        } finally {
+            if (!$committed) {
+                $db->transRollback();
+                if ($assigned) {
+                    try {
+                        $rbac->Users->unassign($roleId, $positionId);
+                    } catch (Throwable $exception) {
+                        log_message('critical', 'No se pudo revertir el rol del puesto {id}.', ['id' => $positionId]);
+                    }
+                }
+            }
+        }
     }
 
     private function obtenerOrganigramaRolID(int $idOrganigrama): int
@@ -164,19 +218,6 @@ class Usuario extends BaseController
         return 5;
     }
 
-    /**
-     * Asigna el rol a un puesto empleado
-     * @param int $idOrganigrama
-     * @param int $idEmpleado
-     * @return bool
-     */
-    public function asignarRol(int $idOrganigrama, int $idEmpleado): bool
-    {
-        $idRol = $this->obtenerOrganigramaRolID($idOrganigrama);
-        // obtener id del rol con el idOrganigrama
-        return service('rbac')->Users->assign($idRol, $idEmpleado);
-    }
-
     public function update(int $id = 0)
     {
         $data = [
@@ -201,24 +242,36 @@ class Usuario extends BaseController
 
     public function updateUser()
     {
-        $model = model(UsuarioModel::class);
-        $id = $this->request->getpost('Id');
-        $post = $this->request->getPost(['Id_Organigrama', 'Nivel', 'Carrera', 'Nombre_C', 'Siglas']);
-
-        $sonValidos = $this->validateData($post, [
-            'Id_Organigrama'    => 'required|numeric',
-            'Nivel'             => 'required|in_list[Licenciatura,Especialidad,Maestria,Doctorado]',
-            'Carrera'           => 'required|max_length[255]|min_length[3]',
-            'Nombre_C'          => 'required|max_length[255]|min_length[3]',
-            'Siglas'            => 'required|max_length[255]|min_length[1]',
-        ]);
-
-        if (! $sonValidos) {
+        $post = $this->request->getPost(['Id', 'Id_Organigrama']);
+        if (!$this->validateData($post, [
+            'Id' => 'required|is_natural_no_zero',
+            'Id_Organigrama' => 'required|is_natural_no_zero|is_not_unique[organigrama.Id]',
+        ])) {
             return redirect()->back()->withInput();
         }
 
-        $model->update($id, $post);
-        return $this->response->redirect(url_to('\\' . Usuario::class . '::showAll'));
+        $userId = (int) $post['Id'];
+        $organigramId = (int) $post['Id_Organigrama'];
+        $this->findAccount($userId);
+        $saved = $this->saveWithPosition($organigramId, static function ($db) use ($userId): int {
+            $lock = $db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+            $user = $db->query('SELECT Id FROM usuario WHERE Id = ?' . $lock, [$userId]);
+            if (!$user || !$user->getRowArray()) {
+                throw new RuntimeException('No se encontró el usuario del puesto.');
+            }
+
+            $today = date('Y-m-d');
+            $position = $db->table('usuario_puesto')->where('Id_Usuario', $userId)
+                ->where('Inicia <=', $today)->groupStart()->where('Termina', null)->orWhere('Termina >', $today)->groupEnd();
+            if (!$position->update(['Termina' => $today])) {
+                throw new RuntimeException('No se pudo cerrar el puesto anterior.');
+            }
+
+            return $userId;
+        });
+
+        return redirect()->to(url_to('\\' . self::class . '::update', $userId))
+            ->with($saved ? 'mensaje' : 'error', $saved ? 'Puesto actualizado.' : 'No se pudo guardar el nuevo puesto.');
     }
 
     public function updateAccount(int $id = 0)
@@ -241,35 +294,6 @@ class Usuario extends BaseController
                 . view('templates/footer');
         }
     }
-    public function actualizarPuesto()
-    {
-        $model = model(UsuarioModel::class);
-
-        // ID del usuario
-
-        // 1) Obtener datos del formulario
-        $Id_Usuario   = $this->request->getPost('Id');
-        $New_Puesto = $this->request->getPost('Id_Organigrama');
-
-        // 2) Validar que vengan datos
-        if (!$Id_Usuario || !$New_Puesto) {
-            return redirect()->back()
-                ->withInput()
-                ->with('errors', 'Faltan datos para actualizar el puesto');
-        }
-
-        // 3) Llamar al modelo para cambiar el puesto
-        if (!$model->cambiarPuesto((int)$Id_Usuario, (int)$New_Puesto)) {
-            return redirect()->back()
-                ->withInput()
-                ->with('errors', 'No se pudo actualizar el puesto ni asignar el rol');
-        }
-
-        // 4) Redirigir con mensaje de éxito
-        return redirect()->to(url_to('\\' . Usuario::class . '::updateAccount'))
-            ->with('message', 'Puesto actualizado correctamente');
-    }
-
     public function actualizar()
     {
         $model = model(UsuarioModel::class);
@@ -304,7 +328,7 @@ class Usuario extends BaseController
         helper('form');
 
         $data = [
-            'title' => 'Agrega un grupo',
+            'title' => 'Agregar un grado académico',
             'usuario' => $this->findAccount($id),
             'id_usuario' => $id,
         ];
@@ -315,14 +339,13 @@ class Usuario extends BaseController
                 . view('templates/footer');
         }
 
-        $post = $this->request->getPost(['Id', 'Nivel', 'Carrera', 'Nombre_C', 'Siglas']);
-        $id_organigrama = $post['Id_Organigrama'];
+        $post = $this->request->getPost(['Nivel', 'Carrera', 'Nombre_C', 'Siglas']);
 
         $sonValidos = $this->validateData($post, [
             'Nivel'             => 'required|in_list[Licenciatura,Especialidad,Maestria,Doctorado]',
             'Carrera'           => 'required|max_length[255]|min_length[3]',
             'Nombre_C'          => 'required|max_length[255]|min_length[3]',
-            'Siglas'            => 'required|max_length[255]|min_length[3]',
+            'Siglas'            => 'required|max_length[50]',
         ]);
 
         if (! $sonValidos) {
@@ -331,15 +354,14 @@ class Usuario extends BaseController
                 . view('templates/footer');
         }
 
-        $model =  model(UsuarioModel::class);
+        $saved = model(GradoModel::class)->addGrado($id, [
+            'Nivel' => $post['Nivel'],
+            'Carrera' => $post['Carrera'],
+            'Nombre' => $post['Nombre_C'],
+            'Siglas' => $post['Siglas'],
+        ]);
 
-        $usuario = new UsuarioEntity();
-        $usuario->Nivel             = $post['Nivel'];
-        $usuario->Carrera           = $post['Carrera'];
-        $usuario->Nombre            = $post['Nombre_C'];
-        $usuario->Siglas            = $post['Siglas'];
-        $model->changeGrado($id, $id_organigrama);
-
-        return $this->response->redirect(url_to('\\' . Usuario::class . '::showAll'));
+        return redirect()->to(url_to('\\' . self::class . '::updateGrado', $id))
+            ->with($saved ? 'mensaje' : 'error', $saved ? 'Grado registrado.' : 'No se pudo guardar el grado.');
     }
 }

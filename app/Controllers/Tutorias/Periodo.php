@@ -3,13 +3,21 @@
 namespace App\Controllers\Tutorias;
 
 use App\Controllers\BaseController;
+use App\Libraries\DateRange;
 use App\Models\Tutorias\PeriodoModel;
 use App\Entities\Tutorias\Periodo as PeriodoEntity;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Periodo extends BaseController
 {
     private $periodoM;
+    private const RULES = [
+        'Nombre' => 'required|max_length[255]|min_length[3]',
+        'Inicia' => 'required|valid_date[Y-m-d]',
+        'Termina' => DateRange::END_RULES,
+    ];
+
     public function __construct()
     {
         $this->periodoM = new PeriodoModel();
@@ -73,11 +81,7 @@ class Periodo extends BaseController
 
         $post = $this->request->getPost(['Nombre', 'Inicia', 'Termina']);
 
-        $sonValidos = $this->validateData($post, [
-            'Nombre'   => 'required|max_length[255]|min_length[3]',
-            'Inicia'   => 'required|valid_date',
-            'Termina'  => 'required|valid_date',
-        ]);
+        $sonValidos = $this->validateData($post, self::RULES);
 
         if (! $sonValidos) {
             session()->setFlashdata('error', $this->validator->getErrors());
@@ -87,9 +91,11 @@ class Periodo extends BaseController
         $periodo = new PeriodoEntity();
         $periodo->Nombre   = $post['Nombre'];
         $periodo->Inicia   = $post['Inicia'];
-        $periodo->Termina  = $post['Termina'];
+        $periodo->Termina  = $post['Termina'] ?: null;
 
-        $this->periodoM->save($periodo);
+        if (!$this->periodoM->save($periodo)) {
+            return redirect()->back()->withInput()->with('error', ['No se pudo crear el periodo.']);
+        }
 
         session()->setFlashdata('mensaje', 'Periodo creado correctamente.');
         return $this->response->redirect(url_to('\\' . Periodo::class . '::showPeriodos'));
@@ -108,6 +114,10 @@ class Periodo extends BaseController
         ];
 
         if ($this->request->is('get')) {
+                if ($data['periodo'] === null) {
+                    throw PageNotFoundException::forPageNotFound();
+                }
+
             return $this->response
                 ->setBody(
                     view('templates/headerTutoria', $data)
@@ -118,31 +128,23 @@ class Periodo extends BaseController
                 ->setContentType('text/html');
         }
 
-        $id = $this->request->getpost('Id');
-        $post = $this->request->getPost(['Nombre', 'Inicia', 'Termina']);
+        $post = $this->request->getPost(['Id', 'Nombre', 'Inicia', 'Termina']);
 
-        $sonValidos = $this->validateData($post, [
-            'Nombre'      => 'required|numeric',
-            'Inicia'      => 'required|valid_date',
-            'Termina'     => ['valid_date', static function ($value, $data, &$error, $field) {
-                if (empty($value)) return true;
-
-                $inicia =  \DateTime::createFromFormat('Y-m-d', $data['Inicia'])->getTimestamp();
-                $termina = \DateTime::createFromFormat('Y-m-d', $value)->getTimestamp();
-
-                if ($termina < $inicia) {
-                    $error = 'La fecha final no puede ser anterior a la fecha inicial';
-                    return false;
-                }
-                return true;
-            }],
-        ]);
+        $sonValidos = $this->validateData($post, self::RULES + ['Id' => 'required|is_natural_no_zero']);
 
         if (! $sonValidos) {
             return redirect()->back()->withInput();
         }
 
-        $this->periodoM->update($id, $post);
+        $id = (int) $post['Id'];
+        if (!$this->periodoM->get($id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        unset($post['Id']);
+        $post['Termina'] = $post['Termina'] ?: null;
+        if (!$this->periodoM->update($id, $post)) {
+            return redirect()->back()->withInput()->with('error', ['No se pudo guardar el periodo.']);
+        }
         return $this->response->redirect(url_to('\\' . Periodo::class . '::showPeriodos'));
     }
 }

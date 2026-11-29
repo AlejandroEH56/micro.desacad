@@ -3,6 +3,7 @@
 namespace App\Controllers\Tutorias;
 
 use App\Controllers\BaseController;
+use App\Libraries\TutoriasAccess;
 use App\Models\Tutorias\DepartamentoModel;
 use App\Models\Tutorias\TutoradoModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -35,6 +36,7 @@ class Formatos extends BaseController
      */
     public function impInforme(int $id_grupo): ResponseInterface
     {
+        (new TutoriasAccess())->group($id_grupo);
         $dompdf = $this->DomPDF;
 
         $actividades    = $this->tutoradoM->actividad($id_grupo);
@@ -72,6 +74,7 @@ class Formatos extends BaseController
      */
     public function impSeguimiento(int $id_canalizacion): ResponseInterface
     {
+        (new TutoriasAccess())->referral($id_canalizacion);
         $dompdf = $this->DomPDF;
         $cana       = $this->tutoradoM->seguimiento($id_canalizacion);
         $depas      = $this->departamentoM->findDepartamento();

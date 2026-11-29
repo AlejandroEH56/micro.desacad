@@ -127,3 +127,7 @@ nb-configuration.xml
 /phpunit*.xml
 /.phpunit.*.cache
 
+
+# Las evidencias nuevas son privadas y los respaldos quedan fuera del repositorio.
+/storage/evidencias/*.db
+/public/evidencias/

@@ -29,7 +29,11 @@ class TutorModel extends Model
      */
     public function getTutorId(int $id)
     {
-        return $this->select('Id')->where('Id_Usuario', $id)->first();
+        $today = date('Y-m-d');
+
+        return $this->select('Id')->where('Id_Usuario', $id)->where('Inicia <=', $today)
+            ->groupStart()->where('Termina', null)->orWhere('Termina >=', $today)->groupEnd()
+            ->orderBy('Inicia', 'DESC')->orderBy('Id', 'DESC')->first();
     }
 
     public function findUsuarios()

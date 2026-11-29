@@ -1,122 +1,80 @@
-# Running Application Tests
+# Pruebas y estado de Micro desacad
 
-This is the quick-start to CodeIgniter testing. Its intent is to describe what
-it takes to set up your application and get it ready to run unit tests.
-It is not intended to be a full description of the test features that you can
-use to test your application. Those details can be found in the documentation.
+Línea base del código revisado el 29 de noviembre de 2026 en `develop`, revisión `5827ae3`. Los estados de esta página describen lo observado en el código y el entorno local. Las reglas institucionales y la configuración de producción requieren confirmación del equipo.
 
-## Resources
+La remediación elevó la suite a **28 pruebas y 91 aserciones**. Para los resultados actuales y la preparación del laboratorio HTTP y MySQL, consulta [los resultados posteriores a la remediación](../docs/pruebas/resultados-y-cobertura.md). Las tablas de línea base que siguen conservan el diagnóstico de la revisión inicial.
 
-* [CodeIgniter 4 User Guide on Testing](https://codeigniter4.github.io/userguide/testing/index.html)
-* [PHPUnit docs](https://phpunit.de/documentation.html)
-* [Any tutorials on Unit testing in CI4?](https://forum.codeigniter.com/showthread.php?tid=81830)
+## Ejecutar las pruebas
 
-## Requirements
+La suite PHP usa PHPUnit 9.6, CodeIgniter 4.7 y SQLite en memoria para los casos de modelos. Los casos de formularios invocan los controladores con modelos simulados y verifican que los datos inválidos se rechazan antes de escribir.
 
-It is recommended to use the latest version of PHPUnit. At the time of this
-writing we are running version 9.x. Support for this has been built into the
-**composer.json** file that ships with CodeIgniter and can easily be installed
-via [Composer](https://getcomposer.org/) if you don't already have it installed globally.
-
-```console
-> composer install
+```sh
+php writable/local/phpunit-9.phar --no-coverage --do-not-cache-result
 ```
 
-If running under macOS or Linux, you can create a symbolic link to make running tests a touch nicer.
+Si PHPUnit 9.6 está disponible en `PATH`, ejecuta `phpunit --no-coverage` desde la raíz. Activa `gd`, `mysqli`, `dom`, `sqlite3`, `pdo_sqlite`, `intl` y `mbstring` en el PHP que ejecutes.
 
-```console
-> ln -s ./vendor/bin/phpunit ./phpunit
+La prueba HTTP usa la semilla `DesarrolloLocal` y la contraseña de prueba configurada en `.env`. Cada ejecución crea un curso, una tutoría y una asistencia ficticios. Usa una base local de desarrollo preparada con esa semilla.
+
+```sh
+DESACAD_TEST_PORT=8081 python3 -B tests/smoke_local.py
 ```
 
-You also need to install [XDebug](https://xdebug.org/docs/install) in order
-for code coverage to be calculated successfully. After installing `XDebug`, you must add `xdebug.mode=coverage` in the **php.ini** file to enable code coverage.
+Con `spark serve` en `8080`, omite `DESACAD_TEST_PORT`. Mantén `app.baseURL` en el mismo puerto que el servidor que se va a probar.
 
-## Setting Up
+## Línea base y cobertura
 
-A number of the tests use a running database.
-In order to set up the database edit the details for the `tests` group in
-**app/Config/Database.php** or **phpunit.xml**.
-Make sure that you provide a database engine that is currently running on your machine.
-More details on a test database setup are in the
-[Testing Your Database](https://codeigniter4.github.io/userguide/testing/database.html) section of the documentation.
+| Verificación | Resultado |
+| --- | --- |
+| Suite original de plantilla | 5 pruebas y 7 aserciones. Cubre arranque, sesión y un modelo de ejemplo. |
+| Suite con las pruebas nuevas | 20 pruebas y 51 aserciones con PHP 8.5.4. |
+| Integración HTTP en Apache local | Pasó el inicio de sesión en `127.0.0.1` y `localhost`, acceso administrativo, ficha y formularios, alta y consulta de curso, registro de tutoría y asistencia, y un PDF de cada módulo. |
+| Inventario de rutas | Se revisaron 120 registros de rutas de aplicación. Cuatro apuntan a métodos que faltan. |
 
-## Running the tests
+[Modelos y persistencia](database/ModelosNegocioTest.php) comprueba el hash de contraseña, el registro de asistencia por tutorado, el estado de acreditación y los lotes vacíos. [Validación de formularios](unit/ValidacionFormulariosTest.php) cubre identificadores, nombre, apellido, CURP, RFC y sexo del perfil, además del orden de fechas, duración, capacidad y requerimiento del curso. [Prueba HTTP](smoke_local.py) cubre el recorrido local con datos de ejemplo.
 
-The entire test suite can be run by simply typing one command-line command from the main directory.
+Las pruebas de modelos en SQLite comprueban la lógica de persistencia del código. El esquema completo, las restricciones MySQL, los flujos por rol, la concurrencia y la compatibilidad con datos históricos requieren casos adicionales. La prueba HTTP administra un usuario de semilla, así que sus resultados no establecen los permisos de todos los perfiles.
 
-```console
-> ./phpunit
-```
+## Qué hace el sistema
 
-If you are using Windows, use the following command.
+| Área | Flujo observado | Puntos de entrada |
+| --- | --- | --- |
+| Sesión y permisos | Valida correo y contraseña, guarda el usuario y su puesto en sesión y consulta permisos con PHP-RBAC. | [Login](../app/Controllers/Login.php#L14), [filtro por puesto](../app/Filters/SessionFilter.php#L12) |
+| Actualización Docente | Administración de periodos, usuarios, cursos, inscripciones y constancias. Consultas y encuestas para docentes. Planeación, evidencias e informes para instructores. | [Rutas de Actualización](../app/Config/Routes_DA.php#L9) |
+| Tutorías | Gestión de tutores, grupos y alumnos, tutorías grupales e individuales, asistencia, acreditación y canalización. Exportación de seguimiento y resultados. | [Rutas de Tutorías](../app/Config/Routes_TA.php#L13) |
 
-```console
-> vendor\bin\phpunit
-```
+## Reglas de negocio observadas
 
-You can limit tests to those within a single test directory by specifying the
-directory name after phpunit.
+| Regla en el código | Estado | Evidencia y próxima prueba |
+| --- | --- | --- |
+| El inicio de sesión compara la contraseña con el hash del usuario. El menú exige un puesto en sesión. | Verificado el hash y el recorrido de la cuenta de desarrollo. | [UsuarioModel](../app/Models/Actualizacion/UsuarioModel.php#L253), [Principal](../app/Controllers/Principal.php#L11). Probar los permisos de una cuenta recién creada. |
+| El perfil admite usuarios sin grado o puesto. Los campos inválidos se rechazan al editar. | Verificado en controladores y en la navegación local. | [Consulta de cuenta](../app/Models/Actualizacion/UsuarioModel.php#L327), [validación del perfil](../app/Controllers/Actualizacion/Usuario.php#L273). |
+| El curso exige fechas ordenadas y campos mínimos. | Parcial. La edición exige duración numérica positiva y el alta acepta texto alfanumérico. La capacidad se valida como número, sin exigir entero positivo. | [Alta](../app/Controllers/Actualizacion/Curso.php#L102), [edición](../app/Controllers/Actualizacion/Curso.php#L183). Confirmar si la duración admite unidades y probar la misma regla en endpoints de alta y edición. |
+| La interfaz presenta cupo y bloqueo para las inscripciones. | Parcial. Las escrituras registran la inscripción sin comprobar cupo, estado o duplicados en el controlador. | [Listado y alta](../app/Controllers/Actualizacion/Curso.php#L219), [modelo de cupo](../app/Models/Actualizacion/CursoModel.php#L404). Confirmar restricciones MySQL y probar último cupo, curso bloqueado y concurrencia. |
+| La acreditación de un curso marca la inscripción y crea una constancia. | Parcial. El controlador comprueba que la inscripción pertenezca al curso indicado en el formulario y que aún no esté acreditada. La escritura de constancia y el consecutivo quedan fuera de una transacción. | [Acreditación](../app/Controllers/Actualizacion/Curso.php#L309). Probar reintento, error de escritura y concurrencia del consecutivo anual. Confirmar si solo se acredita un curso concluido. |
+| Las respuestas de encuesta son obligatorias y tienen un rango de 1 a 5. | Parcial. La regla es numérica, admite decimales dentro del rango y la comprobación de encuesta completada usa el ID de la ruta. El guardado usa el ID del formulario. | [Controlador](../app/Controllers/Actualizacion/Curso.php#L535), [guardado](../app/Models/Actualizacion/EncuestaModel.php#L38). Confirmar si la escala exige enteros, comprobar pertenencia y asegurar el lote. |
+| Una tutoría grupal registra grupo, actividad, horas y fecha. La asistencia y la acreditación se guardan por tutorado. | Verificada la persistencia nominal y el rechazo de lotes vacíos en el modelo. Falta comprobar pertenencia al grupo, horas positivas, periodo vigente y duplicados antes de escribir. | [Alta](../app/Controllers/Tutorias/Tutorado.php#L180), [asistencia](../app/Controllers/Tutorias/Tutorado.php#L436), [acreditación](../app/Controllers/Tutorias/Tutorado.php#L502). Confirmar si la acreditación requiere un mínimo de asistencia. |
+| Los periodos de Tutorías tienen un nombre y dos fechas. | Inconsistente. El alta valida las fechas individualmente y la edición comprueba su orden. La edición también exige un nombre numérico. | [Alta y edición](../app/Controllers/Tutorias/Periodo.php#L70). Probar nombre textual, fechas invertidas y límites del periodo. Confirmar si los periodos pueden solaparse. |
+| La canalización registra tutoría, departamento, diagnóstico, actividades y fecha. | Parcial. Hay reglas de presencia y longitud; queda por verificar que los registros pertenecen al tutor y que su acceso procede. | [Alta de canalización](../app/Controllers/Tutorias/Canalizacion.php#L185). Confirmar quién puede crear, consultar y descargar el seguimiento. |
 
-```console
-> ./phpunit app/Models
-```
+## Formularios y recorridos a corregir
 
-## Generating Code Coverage
+| Prioridad | Flujo | Qué corregir y verificar |
+| --- | --- | --- |
+| 1 | Tutorías, acceso y autorización | Autenticar todo el módulo y aplicar permisos equivalentes al abrir y guardar formularios. Comprobar el acceso por tutor, grupo y expediente, incluidos los PDF y las escrituras en lote. [Rutas](../app/Config/Routes_TA.php#L13) |
+| 1 | Evidencias de cursos | Ejecutar realmente las reglas de archivo sobre el campo `Imagen`, limitar tipo, tamaño y dimensiones, almacenar fuera de `public/` y servir archivos mediante un controlador autorizado. Verificar también la asignación instructor–curso. [Carga](../app/Controllers/Actualizacion/Curso.php#L952) |
+| 1 | Selección y asistencia de alumnado | Escapar nombres en texto y atributos HTML. Validar en el servidor el arreglo de seleccionados, sus enteros, su unicidad, la pertenencia al grupo y la relación con la tutoría. [Selección](../app/Views/Tutorias/tutorado/tutorado_addTutorados.php#L19), [guardado](../app/Controllers/Tutorias/Tutorado.php#L236) |
+| 1 | Cambios de estado y encuesta | Reservar GET para consultas. Exigir CSRF en las escrituras y autorización por registro en encuestas y las operaciones de instructor. [Rutas](../app/Config/Routes_DA.php#L9), [filtros](../app/Config/Filters.php#L104) |
+| 2 | Actualizar cuenta y agregar grado | Los formularios de puesto y grado carecen del campo CSRF. El primero envía un puesto a un controlador que exige campos académicos y llama al modelo de usuarios. El segundo lee un campo ausente y llama a un método que falta. Separar puesto y grado, mostrar errores y probar el guardado y los permisos posteriores. [Cuenta](../app/Controllers/Actualizacion/Usuario.php#L202), [grado](../app/Controllers/Actualizacion/Usuario.php#L302) |
+| 2 | Alta de usuario y asignación de rol | El alta guarda usuario, grado y puesto por separado y asigna el rol con el ID de usuario. El login consulta el rol con el ID del puesto. Probar una cuenta donde los dos IDs sean distintos y un fallo de asignación. [Alta](../app/Controllers/Actualizacion/Usuario.php#L123), [sesión](../app/Controllers/Login.php#L42) |
+| 2 | Sesión y plan de curso | El plan guarda tres fases, pero valida campos solo de la primera. Revisar también los dos parámetros de ruta que requiere el formulario y asegurar el guardado completo de las tres fases. [Captura y guardado](../app/Controllers/Actualizacion/Curso.php#L747) |
+| 2 | Grupo y periodo escolar | Validar `Semestre` con el catálogo o rango acordado. La regla actual acepta texto y exige tres caracteres. Alinear nombre y fechas de periodo entre alta y edición. [Grupo](../app/Controllers/Tutorias/Grupo.php#L124), [periodo](../app/Controllers/Tutorias/Periodo.php#L103) |
+| 2 | Rutas sin implementación | Resolver los destinos `Curso::usuarioConstancia`, `Curso::cursoConstancia`, `Curso::saveAcreditacion` y `Usuario::delete`. Confirmar primero si hay rutas que deban retirarse por duplicar otro flujo. [Registro de rutas](../app/Config/Routes_DA.php#L17) |
 
-To generate coverage information, including HTML reports you can view in your browser,
-you can use the following command:
+La revisión de seguridad también identificó credenciales MySQL incorporadas al código y un diagnóstico PHP bajo el directorio público. Retira y rota las credenciales si siguen vigentes, y excluye el diagnóstico del servicio web. El estado de esas credenciales y la exposición del servidor institucional quedan por verificar.
 
-```console
-> ./phpunit --colors --coverage-text=tests/coverage.txt --coverage-html=tests/coverage/ -d memory_limit=1024m
-```
+## Prácticas de código
 
-This runs all of the tests again collecting information about how many lines,
-functions, and files are tested. It also reports the percentage of the code that is covered by tests.
-It is collected in two formats: a simple text file that provides an overview as well
-as a comprehensive collection of HTML files that show the status of every line of code in the project.
+El proyecto usa rutas explícitas, modelos separados por módulo, consultas con parámetros en operaciones como la búsqueda de la cuenta, hashes de contraseña, validación de campos en distintos controladores y escape de salida en vistas como la ficha de usuario. La semilla de desarrollo y las pruebas aisladas permiten ampliar la cobertura con datos ficticios.
 
-The text file can be found at **tests/coverage.txt**.
-The HTML files can be viewed by opening **tests/coverage/index.html** in your favorite browser.
-
-## PHPUnit XML Configuration
-
-The repository has a ``phpunit.xml.dist`` file in the project root that's used for
-PHPUnit configuration. This is used to provide a default configuration if you
-do not have your own configuration file in the project root.
-
-The normal practice would be to copy ``phpunit.xml.dist`` to ``phpunit.xml``
-(which is git ignored), and to tailor it as you see fit.
-For instance, you might wish to exclude database tests, or automatically generate
-HTML code coverage reports.
-
-## Test Cases
-
-Every test needs a *test case*, or class that your tests extend. CodeIgniter 4
-provides a few that you may use directly:
-* `CodeIgniter\Test\CIUnitTestCase` - for basic tests with no other service needs
-* `CodeIgniter\Test\DatabaseTestTrait` - for tests that need database access
-
-Most of the time you will want to write your own test cases to hold functions and services
-common to your test suites.
-
-## Creating Tests
-
-All tests go in the **tests/** directory. Each test file is a class that extends a
-**Test Case** (see above) and contains methods for the individual tests. These method
-names must start with the word "test" and should have descriptive names for precisely what
-they are testing:
-`testUserCanModifyFile()` `testOutputColorMatchesInput()` `testIsLoggedInFailsWithInvalidUser()`
-
-Writing tests is an art, and there are many resources available to help learn how.
-Review the links above and always pay attention to your code coverage.
-
-### Database Tests
-
-Tests can include migrating, seeding, and testing against a mock or live<sup>1</sup> database.
-Be sure to modify the test case (or create your own) to point to your seed and migrations
-and include any additional steps to be run before tests in the `setUp()` method.
-
-<sup>1</sup> Note: If you are using database tests that require a live database connection
-you will need to rename **phpunit.xml.dist** to **phpunit.xml**, uncomment the database
-configuration lines and add your connection details. Prevent **phpunit.xml** from being
-tracked in your repo by adding it to **.gitignore**.
+Conviene compartir las reglas entre alta y edición, separar reglas de negocio de la presentación y usar transacciones para operaciones de varias escrituras. También quedan pendientes migraciones reproducibles y versionadas para el esquema que se distribuye por separado. Las pruebas futuras deben cubrir filas relacionadas, permisos por registro, entradas inválidas sin escrituras y reintentos en operaciones con efectos secundarios.

@@ -20,21 +20,33 @@ class TutoradoModel extends Model
     }
 
 
-    public function guardarTutorados(int $id_grupo, array $alumnos)
+    public function guardarTutorados(int $group, array $students): bool
     {
-        $this->db;
-        $data = [];
-        foreach ($alumnos as $alumno) {
-            $data[] = [
-                'Id_Alumno'   => $alumno,
-                'Id_Grupo'    => $id_grupo,
-            ];
+        if ($students === [] || !$this->db->transBegin()) {
+            return false;
         }
-        if (!empty($data)) {
-            $builder = $this->db->table('tutorado');
-            $builder->insertBatch($data);
+
+        $committed = false;
+        try {
+            $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+            $row = $this->db->query('SELECT Id FROM grupo WHERE Id = ?' . $lock, [$group]);
+            if (!$row || !$row->getRowArray() || $this->builder()->where('Id_Grupo', $group)
+                ->whereIn('Id_Alumno', $students)->countAllResults()) {
+                return false;
+            }
+            $rows = array_map(static fn ($student) => ['Id_Alumno' => $student, 'Id_Grupo' => $group], $students);
+
+            $committed = $this->builder()->insertBatch($rows) === count($rows)
+                && $this->db->transStatus() && $this->db->transCommit();
+
+            return $committed;
+        } finally {
+            if (!$committed) {
+                $this->db->transRollback();
+            }
         }
     }
+
     public function showTutorados()
     {
         $sql = "SELECT * FROM tutorado";
@@ -679,31 +691,26 @@ class TutoradoModel extends Model
      */
     public function showAcreditados(int $id): array
     {
-        $sql = <<<EOL
-                SELECT 
-                        COUNT(acre.Id) AS acreditado,
-                        COUNT(asi.Id) AS asistencias,
-                        CONCAT(a.Nombre, ' ', a.Primer_Apellido, ' ', a.Segundo_Apellido) AS Nombre, 
-                        t.Id AS Id_Tutorado,
-                        a.Nc, 
-                        a.Curp, 
-                        a.Sexo,
-                        pe.Nombre AS Programa,
-                        COUNT(asi.Fecha) AS Act_Asist,
-                        COUNT(act.Id) AS Num_actividades
-                FROM tutorias.tutoria_grupal 
-                JOIN tutorias.tutorado AS t ON t.Id_Grupo = tutoria_grupal.Id_Grupo 
-                JOIN alumno AS a ON a.Id = t.Id_Alumno 
-                JOIN grupo ON grupo.Id = tutoria_grupal.Id_Grupo
-                JOIN programa_educativo AS pe ON pe.Id = grupo.Id_Programa
-                JOIN actividades AS act ON tutoria_grupal.Id_Actividades = act.Id
-                LEFT JOIN acreditado AS acre ON t.Id = acre.Id_Tutorado
-                LEFT JOIN asistencia AS asi ON tutoria_grupal.Id = asi.Id_Tutoria AND asi.Id_Tutorado = t.Id
-                WHERE grupo.Id = $id
-                GROUP BY t.Id;
-        EOL;
-        $query = $this->db->query($sql);
-        $rows = $query->getCustomResultObject(\App\Entities\Tutorias\Tutorado::class);
-        return $rows;
+        $sql = <<<'SQL'
+            SELECT
+                COUNT(DISTINCT acre.Id) AS acreditado,
+                CONCAT(a.Nombre, ' ', a.Primer_Apellido, ' ', a.Segundo_Apellido) AS Nombre,
+                t.Id AS Id_Tutorado,
+                a.Nc,
+                pe.Nombre AS Programa,
+                COUNT(DISTINCT asi.Id_Tutoria) AS Act_Asist,
+                COUNT(DISTINCT tg.Id) AS Num_actividades
+            FROM grupo g
+            JOIN tutorado t ON t.Id_Grupo = g.Id
+            JOIN alumno a ON a.Id = t.Id_Alumno
+            JOIN programa_educativo pe ON pe.Id = g.Id_Programa
+            LEFT JOIN tutoria_grupal tg ON tg.Id_Grupo = g.Id
+            LEFT JOIN acreditado acre ON acre.Id_Tutorado = t.Id
+            LEFT JOIN asistencia asi ON asi.Id_Tutoria = tg.Id AND asi.Id_Tutorado = t.Id
+            WHERE g.Id = ?
+            GROUP BY t.Id, a.Id, pe.Id
+            SQL;
+
+        return $this->db->query($sql, [$id])->getCustomResultObject(\App\Entities\Tutorias\Tutorado::class);
     }
 }

@@ -2,6 +2,12 @@
 use App\Controllers\Actualizacion\Usuario;
 ?>
 <div class="card mt-n10">
+    <?php if ($message = session()->getFlashdata('mensaje')): ?>
+        <p class="alert alert-success"><?= esc($message) ?></p>
+    <?php endif ?>
+    <?php if ($error = session()->getFlashdata('error')): ?>
+        <p class="alert alert-danger"><?= esc($error) ?></p>
+    <?php endif ?>
     <div class="card-header"><?= esc($title) ?></div>
     <div class="card-body"> 
 		<div class="container-fluid">

@@ -18,20 +18,23 @@ class AlumnoModel extends Model
         return $this->where('Id', $id)->first();
     }
 
-    public function findAlumn()
+    public function findAlumn(?int $tutorUser = null, ?int $excludeGroup = null): array
     {
-        $sql = <<<EOL
-            SELECT 
-                CONCAT(a.Nombre, ' ', a.Primer_Apellido, ' ', a.Segundo_Apellido) AS Nombre,
-                a.Id,
-                a.Nc,
-                a.Curp,
-                a.Sexo
-            FROM alumno AS a
-            EOL;
-        $query = $this->db->query($sql);
-        $rows = $query->getCustomResultObject(Alumno::class);
-        return $rows;
+        $students = $this->db->table('alumno a')->select("a.Id, CONCAT(a.Nombre, ' ', a.Primer_Apellido, ' ', a.Segundo_Apellido) AS Nombre, a.Nc, a.Curp, a.Sexo", false);
+        if ($tutorUser !== null) {
+            $today = date('Y-m-d');
+            $members = $this->db->table('tutorado t')->select('t.Id_Alumno')
+                ->join('grupo g', 'g.Id = t.Id_Grupo')->join('tutor tu', 'tu.Id = g.Id_Tutor')
+                ->where('tu.Id_Usuario', $tutorUser)->where('tu.Inicia <=', $today)
+                ->groupStart()->where('tu.Termina', null)->orWhere('tu.Termina >=', $today)->groupEnd();
+            $students->whereIn('a.Id', $members);
+        }
+        if ($excludeGroup !== null) {
+            $members = $this->db->table('tutorado t')->select('t.Id_Alumno')->where('t.Id_Grupo', $excludeGroup);
+            $students->whereNotIn('a.Id', $members);
+        }
+
+        return $students->get()->getCustomResultObject(Alumno::class);
     }
 
     public function findCarrera()

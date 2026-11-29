@@ -50,9 +50,9 @@ use App\Controllers\Tutorias\Tutorado;
                         <?php $i = 0; ?>
                         <?php foreach ($listaAsistencia as $alumno): if ($alumno->asistencia == 0): ?>
                                 <div class="form-check mb-2">
-                                    <?= form_checkbox('alumnos[' . ($i++) . ']', $alumno->Id_Tutorado, false, ['class' => 'form-check-input', 'id' => $alumno->Id_Tutorado]) ?>
-                                    <label class="form-check-label" name="<?= $alumno->Nombre ?>" for="alumno_<?= $alumno->Id ?>">
-                                        <?= $alumno->Nombre ?>
+                                    <?= form_checkbox('alumnos[' . ($i++) . ']', $alumno->Id_Tutorado, false, ['class' => 'form-check-input', 'id' => 'alumno_' . $alumno->Id_Tutorado]) ?>
+                                    <label class="form-check-label" for="alumno_<?= esc($alumno->Id_Tutorado) ?>">
+                                        <?= esc($alumno->Nombre) ?>
                                     </label>
                                 </div>
                         <?php endif;

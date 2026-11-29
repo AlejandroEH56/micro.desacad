@@ -173,7 +173,7 @@ class UsuarioModel extends Model
                 c.Nombre AS Curso,
                 substring_index(group_concat(g.Siglas ORDER BY g.Id DESC), ',', 1) AS Grado,
                 CONCAT(u.Nombre, ' ', u.Primer_Apellido, ' ', u.Segundo_Apellido) AS Nombre,
-                i.Id,
+                i.Id AS Id_Inscripcion,
                 IF(u.sexo = 'M', o.Cargo_M, o.Cargo_H) AS Cargo,
                 o.Nombre AS NCargo,
                 u.Id,
@@ -194,7 +194,7 @@ class UsuarioModel extends Model
                 c.Id = $id_curso
             AND IF(up.Termina IS NOT NULL, up.termina >= NOW(), TRUE)
             GROUP BY
-                u.Id, up.Id_Usuario, up.Id_Organigrama, o.Id, e.Id
+                i.Id, u.Id, up.Id_Usuario, up.Id_Organigrama, o.Id, e.Id
             EOL;
         $query = $this->db->query($sql);
         $rows = $query->getCustomResultObject(\App\Entities\Actualizacion\Curso::class);
@@ -276,20 +276,13 @@ class UsuarioModel extends Model
 
     public function puesto(int $usuario): ?int
     {
-        $sql = <<<EOL
-            SELECT
-                p.Id
-            FROM
-                usuario_puesto AS p
-                JOIN Desarrollo.usuario AS u ON u.Id = p.Id_Usuario
-            WHERE
-                u.Id = $usuario
-                AND IF(p.Termina IS NOT NULL, p.termina >= @cuando, TRUE)
-            LIMIT 1
-        EOL;
+        $today = date('Y-m-d');
+        $position = $this->db->table('usuario_puesto')->select('Id')
+            ->where('Id_Usuario', $usuario)->where('Inicia <=', $today)
+            ->groupStart()->where('Termina', null)->orWhere('Termina >', $today)->groupEnd()
+            ->orderBy('Inicia', 'DESC')->orderBy('Id', 'DESC')->get(1)->getRow();
 
-        $row = $this->db->query($sql)->getRow();
-        return $row ? (int)$row->Id : null;
+        return $position ? (int) $position->Id : null;
     }
 
     public function userData(int $id_usuario)

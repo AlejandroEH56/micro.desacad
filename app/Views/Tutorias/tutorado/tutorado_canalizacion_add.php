@@ -7,7 +7,7 @@ use App\Controllers\Tutorias\Canalizacion;
 <div class="card mt-n10">
     <div class="card-header d-flex justify-content-between">
         <span class=""><?= esc($title) ?></span>
-        <a href="<?= url_to('\\' . Canalizacion::class . '::showCanalizacion', session_get('usuario')->Id, $Id_Grupo) ?>" data-bs-toggle="tooltip" data-bs-title="Lista de Canalizaciones"><i class="fa-solid fa-angles-left"></i>Regresar</a>
+        <a href="<?= url_to('\\' . Canalizacion::class . '::showCanalizacion', $idTutor, $Id_Grupo) ?>" data-bs-toggle="tooltip" data-bs-title="Lista de Canalizaciones"><i class="fa-solid fa-angles-left"></i>Regresar</a>
     </div>
     <!-- Envia la lista de errores al formulario -->
     <?php if (session()->getFlashdata('error')): $errors = session()->get('error'); ?>

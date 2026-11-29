@@ -8,7 +8,7 @@ use App\Controllers\Tutorias\Tutorado;
 <div class="card card-header-actions mt-n10">
     <div class="card-header">
         <span class=""><?= esc($title) ?></span>
-        <a href="<?= url_to('\\' . Canalizacion::class . '::showCanalizacion', session()->get('usuario')->Id, $grupo) ?>" data-bs-toggle="tooltip" data-bs-title="Lista de Tutores"><i class="fa-solid fa-angles-left"></i>Regresar</a>
+        <a href="<?= url_to('\\' . Canalizacion::class . '::showCanalizacion', $idTutor, $grupo) ?>" data-bs-toggle="tooltip" data-bs-title="Lista de Tutores"><i class="fa-solid fa-angles-left"></i>Regresar</a>
     </div>
     <!-- Envia la lista de errores al formulario -->
     <?php if (session()->getFlashdata('error')): $errors = session()->get('error'); ?>

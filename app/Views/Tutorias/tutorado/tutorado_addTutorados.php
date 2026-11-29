@@ -6,7 +6,9 @@ use App\Controllers\Tutorias\Tutorado;
 
 <div class="card mt-n10">
     <div class="card-header"><?= esc($title) ?></div>
-    <?= session()->getFlashdata('error') ?>
+    <?php foreach ((array) session()->getFlashdata('error') as $error): ?>
+        <p class="alert alert-danger"><?= esc($error) ?></p>
+    <?php endforeach ?>
     <?= validation_list_errors() ?>
     <div class="card-body">
         <form action="" method="post">
@@ -18,9 +20,9 @@ use App\Controllers\Tutorias\Tutorado;
                     <?php $i = 0; ?>
                     <?php foreach ($alumnos as $alumno): ?>
                         <div class="form-check mb-2">
-                            <?= form_checkbox('alumnos[' . ($i++) . ']', $alumno->Id, false, ['class' => 'form-check-input', 'id' => $alumno->Id]) ?>
-                            <label class="form-check-label" name="<?= $alumno->Nombre ?>" for="alumno_<?= $alumno->Id ?>">
-                                <?= $alumno->Nombre ?>
+                            <?= form_checkbox('alumnos[' . ($i++) . ']', $alumno->Id, false, ['class' => 'form-check-input', 'id' => 'alumno_' . $alumno->Id]) ?>
+                            <label class="form-check-label" for="alumno_<?= esc($alumno->Id) ?>">
+                                <?= esc($alumno->Nombre) ?>
                             </label>
                         </div>
                     <?php endforeach ?>

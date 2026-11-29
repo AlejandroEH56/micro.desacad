@@ -4,6 +4,12 @@ use App\Controllers\Actualizacion\Curso;
     <div class="container-fluid px-4">
         <div class="row gx-4">
             <div class="card mt-n10">
+            <?php if ($error = session()->getFlashdata('error')): ?>
+                <p class="alert alert-danger"><?= esc($error) ?></p>
+            <?php endif ?>
+            <?php if ($message = session()->getFlashdata('mensaje')): ?>
+                <p class="alert alert-success"><?= esc($message) ?></p>
+            <?php endif ?>
                 <div class="row justify-content-between align-items-center">
                     <div class="col-lg-6">
                         <div class="card-header">
@@ -41,8 +47,10 @@ use App\Controllers\Actualizacion\Curso;
                                                     <div class="modal-footer">
                                                         <button type="button" class="btn btn-secondary"
                                                             data-bs-dismiss="modal">Cancelar</button>
-                                                        <a href="<?= url_to('\\' . Curso::class . '::concluirCurso', $curso->Id) ?>"
-                                                            class="btn btn-primary">Sí, finalizar curso</a>
+                                                        <form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class . '::concluirCurso', $curso->Id) ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Sí, finalizar curso</button>
+                                </form>
                                                     </div>
                                                 </div>
                                             </div>
@@ -74,7 +82,7 @@ use App\Controllers\Actualizacion\Curso;
                                                 <td><?= esc($user->Nombre) ?></td>
                                                 <td><?= esc($user->NCargo) ?></td>
                                                 <td>
-                                                    <!--<a href="<// url_to('\\' . Curso::class .'::usuarioConstancia', $curso->Id, $user->Id )?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip"  data-bs-title="Constancia"><i class="fa-solid fa-file-import"></i></a>-->
+
                                                     <a href="<?= url_to('\\' . Curso::class . '::userCedula', $curso->Id, $user->Id) ?>"
                                                         class="btn btn-datatable btn-icon btn-transparent-dark"
                                                         data-bs-toggle="tooltip" data-bs-title="Cedula"><i
@@ -86,6 +94,7 @@ use App\Controllers\Actualizacion\Curso;
                                                                 class="fa-solid fa-file-import"></i></a>
                                                     <?php endif; ?>
 
+                                                    <?php if (!$concluido): ?>
                                                     <a data-bs-toggle="modal" data-bs-target="#Modal<?= $u ?>"
                                                         class="btn btn-datatable btn-icon btn-transparent-dark"
                                                         data-bs-toggle="tooltip" data-bs-title="Eliminar"><i
@@ -107,12 +116,15 @@ use App\Controllers\Actualizacion\Curso;
                                                                 <div class="modal-footer">
                                                                     <button type="button" class="btn btn-secondary"
                                                                         data-bs-dismiss="modal">No</button>
-                                                                    <a href="<?= url_to('\\' . Curso::class . '::inscritoDelete', $user->Id) ?>"
-                                                                        class="btn btn-primary">Si</a>
+                                                                    <form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class . '::inscritoDelete', $curso->Id, $user->Id_Inscripcion) ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Si</button>
+                                </form>
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <?php endif ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -128,7 +140,6 @@ use App\Controllers\Actualizacion\Curso;
                                     Agregar Participante
                                 </div>
                                 <div class="card-body">
-                                    <?= session()->getFlashdata('error') ?>
                                     <?= validation_list_errors() ?>
 
 
@@ -151,7 +162,7 @@ use App\Controllers\Actualizacion\Curso;
                         </div>
                     <?php else: ?>
                         <div class="alert alert-warning">
-                            El curso ha alcanzado su capacidad máxima de participantes.
+                            Inscripciones cerradas para este curso.
                         </div>
                     <?php endif; ?>
                 </div>

@@ -102,7 +102,7 @@ class Filters extends BaseFilters
      * @var array<string, list<string>>
      */
     public array $methods = [
-        'post' => ['csrf'],
+        'POST' => ['csrf'],
     ];
 
     /**
@@ -114,5 +114,7 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'tutoriafilter:SuperUsuario,Docente' => ['before' => ['ta/*']],
+    ];
 }

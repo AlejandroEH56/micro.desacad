@@ -99,7 +99,7 @@
                 left: 0;
                 width: 100%;
                 height: 100%;
-                background-image: url('data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/assets/img/fondo.png')) ?>');
+                background-image: url('data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'assets/img/fondo.png')) ?>');
                 background-size: cover;
                 background-repeat: no-repeat;
                 background-position: center;
@@ -192,7 +192,7 @@
 <div class="constancia">
 
     <header>
-    <img class="im" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo.png'))?>">
+    <img class="im" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo.png'))?>">
 
     </header>
     
@@ -250,11 +250,11 @@
     <footer>
         <br>
         <hr class="sub">
-        <img class="if1" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo1.png'))?>">
-        <img class="if2" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo2.png'))?>">
-        <img class="if3" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo3.png'))?>">
-        <img class="if3" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo4.jpg'))?>">
-        <img class="if3" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo5.png'))?>">
+        <img class="if1" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo1.png'))?>">
+        <img class="if2" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo2.png'))?>">
+        <img class="if3" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo3.png'))?>">
+        <img class="if3" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo4.png'))?>">
+        <img class="if3" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo5.png'))?>">
     </footer>
 </div>
 </div>

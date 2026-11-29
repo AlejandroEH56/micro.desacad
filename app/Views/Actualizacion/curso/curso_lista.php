@@ -33,9 +33,12 @@ use App\Controllers\Actualizacion\Curso;
                     </td>
                     <td><?= esc($curso->Periodo) ?></td>
                     <td>
-                        <a href="<?= url_to('\\' . Curso::class .'::toggleBloqueo', $curso->Id) ?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip" data-bs-title="<?= $curso->Bloqueado ? 'Desbloquear' : 'Bloquear' ?>">
+                        <form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class .'::toggleBloqueo', $curso->Id) ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip" data-bs-title="<?= $curso->Bloqueado ? 'Desbloquear' : 'Bloquear' ?>">
                             <i class="fa-solid <?= $curso->Bloqueado ? 'fa-toggle-on' : 'fa-toggle-off' ?>"></i>
-                        </a>
+                        </button>
+                                </form>
                         <a href="<?= url_to('\\' . Curso::class .'::show', $curso->Id )?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip"  data-bs-title="Detalles"><i class="fa-solid fa-circle-info"></i></a>
                         <?php if (!$curso->Bloqueado): ?>
                             <a href="<?= url_to('\\' . Curso::class .'::update', $curso->Id )?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip"  data-bs-title="Editar"><i class="fa-regular fa-pen-to-square"></i></a>
@@ -57,7 +60,10 @@ use App\Controllers\Actualizacion\Curso;
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-                                            <a href="<?= url_to('\\' . Curso::class .'::cursoDelete', $curso->Id )?>" class="btn btn-primary">Si</a>
+                                            <form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class .'::cursoDelete', $curso->Id )?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Si</button>
+                                </form>
                                         </div>
                                     </div>
                                 </div>

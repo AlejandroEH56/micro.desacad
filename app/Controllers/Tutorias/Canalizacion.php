@@ -3,6 +3,7 @@
 namespace App\Controllers\Tutorias;
 
 use App\Controllers\BaseController;
+use App\Libraries\TutoriasAccess;
 use App\Models\Tutorias\CanalizacionModel;
 use App\Models\Tutorias\IndividualModel;
 use App\Models\Tutorias\TutoradoModel;
@@ -37,6 +38,8 @@ class Canalizacion extends BaseController
      */
     public function showIndividuales(int $id, int $id_grupo): ResponseInterface
     {
+        $group = (new TutoriasAccess())->group($id_grupo);
+        TutoriasAccess::require((int) $group['Id_Tutor'] === $id);
         $canalizaciones = $this->tutoradoM->tutoradosIndividualesRev1($id, $id_grupo);
 
         $data = [
@@ -61,16 +64,19 @@ class Canalizacion extends BaseController
      */
     public function showAddIndividual(int $id_grupo): ResponseInterface
     {
-        $usuario = session_get('usuario');
-        $tutorado   = $this->individualM->tutoradosSelect($usuario->Id);
+        $access = new TutoriasAccess();
+        $group = $access->group($id_grupo, true);
+        $tutorado = $access->members($id_grupo)->select('t.Id, a.Nombre, a.Primer_Apellido, a.Segundo_Apellido')
+            ->join('alumno a', 'a.Id = t.Id_Alumno')->get()->getResultArray();
         $ntutorado  = [];
         foreach ($tutorado as $t) {
-            $ntutorado[$t->Id_Tutorado] = $t->Alumno;
+            $ntutorado[$t['Id']] = trim(implode(' ', [$t['Nombre'], $t['Primer_Apellido'], $t['Segundo_Apellido']]));
         }
         $data = [
             'title'        => 'Agregar almuno a tutoría individual',
             'tutorado'     => $ntutorado,
             'grupo'        => $id_grupo,
+            'idTutor'      => $group['Id_Tutor'],
         ];
 
         return $this->response
@@ -90,19 +96,21 @@ class Canalizacion extends BaseController
      */
     public function addIndividual(int $id_grupo): ResponseInterface
     {
+        $access = new TutoriasAccess();
+        $group = $access->group($id_grupo, true);
         helper('form');
-        $usuario = session_get('usuario');
 
         $post = $this->request->getPost(['Id_Tutorado', 'Horas', 'Fecha']);
 
         $sonValidos = $this->validateData($post, [
-            'Id_Tutorado'   => 'required|numeric',
-            'Horas'         => 'required|numeric',
-            'Fecha'         => 'required|valid_date',
+            'Id_Tutorado'   => 'required|is_natural_no_zero',
+            'Horas'         => 'required|decimal|greater_than[0]|less_than_equal_to[9999.99]',
+            'Fecha'         => 'required|valid_date[Y-m-d]',
         ]);
 
-        if (! $sonValidos) {
-            session()->setFlashdata('error', $this->validator->getErrors());
+        if (!$sonValidos || !$access->dateInGroup($group, $post['Fecha'])
+            || !$access->validSelection([$post['Id_Tutorado']], $access->members($id_grupo), 't.Id')) {
+            session()->setFlashdata('error', $this->validator->getErrors() ?: ['Revise la fecha y el tutorado.']);
             return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showAddIndividual', $id_grupo));
         }
 
@@ -111,8 +119,10 @@ class Canalizacion extends BaseController
         $tutoria->Horas         = $post['Horas'];
         $tutoria->Fecha         = $post['Fecha'];
 
-        $this->individualM->insert($tutoria);
-        return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showCanalizacion', $usuario->Id, $id_grupo));
+        if (!$this->individualM->insert($tutoria)) {
+            return redirect()->back()->withInput()->with('error', ['No se pudo guardar la tutoría individual.']);
+        }
+        return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showCanalizacion', $group['Id_Tutor'], $id_grupo));
     }
 
     /**
@@ -124,6 +134,8 @@ class Canalizacion extends BaseController
      */
     public function showCanalizacion(int $id, int $id_grupo): ResponseInterface
     {
+        $group = (new TutoriasAccess())->group($id_grupo);
+        TutoriasAccess::require((int) $group['Id_Tutor'] === $id);
         $canalizaciones = $this->tutoradoM->tutoradosIndividualesRev1($id, $id_grupo);
 
         $data = [
@@ -149,7 +161,11 @@ class Canalizacion extends BaseController
      */
     public function showAddCanalizacion(int $idAlumno, int $idGrupo): ResponseInterface
     {
+        $access = new TutoriasAccess();
+        $group = $access->group($idGrupo, true);
+        TutoriasAccess::require($access->members($idGrupo)->where('t.Id_Alumno', $idAlumno)->countAllResults() > 0);
         $tutoria = $this->tutoradoM->tutoradosTutoria($idAlumno, $idGrupo);
+        TutoriasAccess::require($tutoria !== null);
 
         $departamento   = $this->canalizacionM->findDepartamento();
         $ndepartamento  = [];
@@ -163,6 +179,7 @@ class Canalizacion extends BaseController
             'tutoria'      => $tutoria,
             'Id_Alumno'    => $idAlumno,
             'Id_Grupo'      => $idGrupo,
+            'idTutor'       => $group['Id_Tutor'],
             'departamento' => $ndepartamento,
         ];
 
@@ -184,23 +201,28 @@ class Canalizacion extends BaseController
      */
     public function addCanalizacion(int $idAlumno, int $idGrupo)
     {
+        $access = new TutoriasAccess();
+        $group = $access->group($idGrupo, true);
 
         helper('form');
         $post = $this->request->getPost(['Id_Departamento', 'Id_Tutoria', 'Fecha', 'Diagnostico', 'Actividades']);
-        $usuario = session_get('usuario');
 
         $sonValidos = $this->validateData($post, [
-            'Id_Departamento'    => 'required|numeric',
-            'Id_Tutoria'         => 'required|numeric',
-            'Fecha'              => 'required|valid_date',
+            'Id_Departamento'    => 'required|is_natural_no_zero',
+            'Id_Tutoria'         => 'required|is_natural_no_zero',
+            'Fecha'              => 'required|valid_date[Y-m-d]',
             'Diagnostico'        => 'required|max_length[255]|min_length[3]',
             'Actividades'        => 'required|max_length[255]|min_length[3]',
 
         ]);
 
-        if (!$sonValidos) {
-            session()->setFlashdata('error', $this->validator->getErrors());
-            return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showAddCanalizacion', $usuario->Id, $idGrupo));
+        $individuals = $access->members($idGrupo)->where('t.Id_Alumno', $idAlumno)
+            ->join('tutoria_individual i', 'i.Id_Tutorado = t.Id');
+        if (!$sonValidos || !$access->dateInGroup($group, $post['Fecha'])
+            || !$access->validSelection([$post['Id_Tutoria']], $individuals, 'i.Id')
+            || !in_array((int) $post['Id_Departamento'], array_map(static fn ($department) => (int) $department->Id, $this->canalizacionM->findDepartamento()), true)) {
+            session()->setFlashdata('error', $this->validator->getErrors() ?: ['Revise la tutoría, el departamento y la fecha.']);
+            return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showAddCanalizacion', $idAlumno, $idGrupo));
         }
 
         $tutoria = $this->canalizacionEntity;
@@ -212,7 +234,7 @@ class Canalizacion extends BaseController
 
         if (!$this->canalizacionM->save($tutoria)) {
             session()->setFlashdata('error', 'Error a guardar los datos de la canalizacion.');
-            return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showAddCanalizacion', $usuario->Id, $idGrupo));
+            return $this->response->redirect(url_to('\\' . Canalizacion::class . '::showAddCanalizacion', $idAlumno, $idGrupo));
         }
 
         session()->setFlashdata('mensaje', 'Canalizacion guardada exitosamente.');
@@ -227,6 +249,9 @@ class Canalizacion extends BaseController
      */
     public function alumnoCanalizacion(int $idAlumno, int $idGrupo): ResponseInterface
     {
+        $access = new TutoriasAccess();
+        $access->group($idGrupo);
+        TutoriasAccess::require($access->members($idGrupo)->where('t.Id_Alumno', $idAlumno)->countAllResults() > 0);
         $canalizacion = $this->tutoradoM->canalizacionAlumno($idAlumno, $idGrupo);
         $tutoria = $this->tutoradoM->tutoria($idAlumno, $idGrupo);
 

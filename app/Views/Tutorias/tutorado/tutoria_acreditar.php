@@ -8,7 +8,7 @@ use App\Controllers\Tutorias\Tutorado;
     <div class="card-header">
         <div class="row justify-content-between align-items-center">
             <span class="col-sm-2"><?= esc($title) ?></span>
-            <a class="col-sm-auto" href="<?= url_to('\\' . Tutorado::class . '::showTutorias', $tutoria->Id) ?>" data-bs-toggle="tooltip" data-bs-title="Lista de Tutorias"><i class="fa-solid fa-angles-left"></i>Regresar</a>
+            <a class="col-sm-auto" href="<?= url_to('\\' . Tutorado::class . '::showTutorias', $groupId) ?>" data-bs-toggle="tooltip" data-bs-title="Lista de Tutorias"><i class="fa-solid fa-angles-left"></i>Regresar</a>
         </div>
     </div>
     <!-- Envia la lista de errores al formulario -->
@@ -32,7 +32,7 @@ use App\Controllers\Tutorias\Tutorado;
     <?php endif; ?>
     <div class="sbp-preview-content">
         <div class="card-body">
-            <form action="<?= url_to('\\' . Tutorado::class . '::alumAcreditado', $tuto->Id_Tutoria) ?>" method="post">
+            <form action="<?= url_to('\\' . Tutorado::class . '::alumAcreditado', $groupId) ?>" method="post">
                 <?= csrf_field() ?>
                 <div class="row gx-3 mb-3">
                     <?php if (empty($listaAcreditados)): ?>
@@ -51,9 +51,9 @@ use App\Controllers\Tutorias\Tutorado;
                             <?php $i = 0; ?>
                             <?php foreach ($listaAcreditados as $alumno): if ($alumno->acreditado == 0): ?>
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="flexSwitchCheckDefault" name="alumnos[<?= $i++ ?>]" value="<?= $alumno->Id_Tutorado ?>">
-                                        <label class="form-check-label" for="flexSwitchCheckDefault" name="<?= $alumno->Nombre ?>" for="alumno_<?= $alumno->Id_Tutorado ?>">
-                                            <?= $alumno->Nombre ?>
+                                        <input class="form-check-input" type="checkbox" id="alumno_<?= esc($alumno->Id_Tutorado) ?>" name="alumnos[<?= $i++ ?>]" value="<?= $alumno->Id_Tutorado ?>">
+                                        <label class="form-check-label" for="alumno_<?= $alumno->Id_Tutorado ?>">
+                                            <?= esc($alumno->Nombre) ?>
                                         </label>
                                     </div>
                             <?php endif;

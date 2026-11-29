@@ -15,7 +15,12 @@ use App\Controllers\Actualizacion\Curso;
     <div class="row gx-4">
         <div class="card mt-n10">
             <div class="card-header"><?= esc($title) ?></div>
-            <?= session()->getFlashdata('error') ?>
+            <?php if ($error = session()->getFlashdata('error')): ?>
+                <p class="alert alert-danger"><?= esc($error) ?></p>
+            <?php endif ?>
+            <?php if ($message = session()->getFlashdata('mensaje')): ?>
+                <p class="alert alert-success"><?= esc($message) ?></p>
+            <?php endif ?>
             <?= validation_list_errors() ?>
 
             <!-- Aseguramos que cada card esté en su columna -->
@@ -24,7 +29,7 @@ use App\Controllers\Actualizacion\Curso;
                     <div class="card">
                         <div style="margin: 20px 10px 0 50px">
                         <img
-                            src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/logo1.png')) ?>">
+                            src="<?= esc(base_url('logos/logo1.png'), 'attr') ?>">
                         </div>
                         <div class="card-body">
                             <form enctype="multipart/form-data"
@@ -35,7 +40,7 @@ use App\Controllers\Actualizacion\Curso;
                                 <div class="form-group">
                                     <div class="d-flex">
                                         <input class="form-control" type="file" id="formFileMultiple" name="Imagen"
-                                            accept="image/*" multiple>
+                                            accept="image/jpeg,image/png,image/webp" required>
                                         <button class="btn btn-primary" type="submit" name="submit"
                                             value="Subir">Subir</button>
                                     </div>
@@ -48,7 +53,7 @@ use App\Controllers\Actualizacion\Curso;
                     <div class="card">
                         <div style="margin: 10px 10px 0 50px">
                         <img
-                            src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/logo2.png')) ?>">
+                            src="<?= esc(base_url('logos/logo2.png'), 'attr') ?>">
                         </div>
                         <div class="card-body">
                             <form enctype="multipart/form-data"
@@ -59,7 +64,7 @@ use App\Controllers\Actualizacion\Curso;
                                 <div class="form-group">
                                     <div class="d-flex">
                                         <input class="form-control" type="file" id="formFileMultiple" name="Imagen"
-                                            accept="image/*" multiple>
+                                            accept="image/jpeg,image/png,image/webp" required>
                                         <button class="btn btn-primary" type="submit" name="submit"
                                             value="Subir">Subir</button>
                                     </div>
@@ -72,7 +77,7 @@ use App\Controllers\Actualizacion\Curso;
                     <div class="card">
                         <div style="margin: 10px 10px 0 50px">
                         <img
-                            src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/logo3.png')) ?>">
+                            src="<?= esc(base_url('logos/logo3.png'), 'attr') ?>">
                         </div>
                         <div class="card-body">
                             <form enctype="multipart/form-data"
@@ -83,7 +88,7 @@ use App\Controllers\Actualizacion\Curso;
                                 <div class="form-group">
                                     <div class="d-flex">
                                         <input class="form-control" type="file" id="formFileMultiple" name="Imagen"
-                                            accept="image/*" multiple>
+                                            accept="image/jpeg,image/png,image/webp" required>
                                         <button class="btn btn-primary" type="submit" name="submit"
                                             value="Subir">Subir</button>
                                     </div>
@@ -96,7 +101,7 @@ use App\Controllers\Actualizacion\Curso;
                     <div class="card">
                         <div style="margin: 10px 10px 0 50px">
                             <img
-                                src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/logo4.png')) ?>">
+                                src="<?= esc(base_url('logos/logo4.png'), 'attr') ?>">
                         </div>
                         <div class="card-body">
                             <form enctype="multipart/form-data"
@@ -107,7 +112,7 @@ use App\Controllers\Actualizacion\Curso;
                                 <div class="form-group">
                                     <div class="d-flex">
                                         <input class="form-control" type="file" id="formFileMultiple" name="Imagen"
-                                            accept="image/*" multiple>
+                                            accept="image/jpeg,image/png,image/webp" required>
                                         <button class="btn btn-primary" type="submit" name="submit"
                                             value="Subir">Subir</button>
                                     </div>
@@ -120,7 +125,7 @@ use App\Controllers\Actualizacion\Curso;
                     <div class="card">
                         <div style="margin: 10px 10px 0 50px">
                         <img
-                            src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/logo5.png')) ?>">
+                            src="<?= esc(base_url('logos/logo5.png'), 'attr') ?>">
                         </div>
                         <div class="card-body">
                             <form enctype="multipart/form-data"
@@ -131,7 +136,7 @@ use App\Controllers\Actualizacion\Curso;
                                 <div class="form-group">
                                     <div class="d-flex">
                                         <input class="form-control" type="file" id="formFileMultiple" name="Imagen"
-                                            accept="image/*" multiple>
+                                            accept="image/jpeg,image/png,image/webp" required>
                                         <button class="btn btn-primary" type="submit" name="submit"
                                             value="Subir">Subir</button>
                                     </div>

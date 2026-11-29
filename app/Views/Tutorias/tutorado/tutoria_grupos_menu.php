@@ -9,7 +9,7 @@ use App\Controllers\Tutorias\Tutorado;
     <div class="row">
         <div class="col-xl-5 mb-4">
             <!-- Acceso a tutorias individuales -->
-            <a class="card lift h-100" href="<?= url_to('\\' . Canalizacion::class . '::showCanalizacion', $usuario->Id, $idGrupo) ?>">
+            <a class="card lift h-100" href="<?= url_to('\\' . Canalizacion::class . '::showCanalizacion', $idTutor, $idGrupo) ?>">
                 <div class="card-body d-flex justify-content-center flex-column">
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="me-3">

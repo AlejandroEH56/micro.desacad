@@ -7,7 +7,7 @@ class SesionModel extends Model
 {
     protected $table         = 'sesion';
     protected $primaryKey    = 'Id';
-    protected $allowedFields = ['Id', 'Id_Curso', 'Sesiones', 'Contenido', 'Objetivo', 'Tecnicas', 'Actividades', 'Evaluacion', 'Materiales', 'Fecha', 'Duracion'];
+    protected $allowedFields = ['Id', 'Id_Curso', 'Tema', 'Contenido', 'Objetivo', 'Tecnicas', 'Actividades', 'Evaluacion', 'Materiales', 'Fecha', 'Duracion'];
     protected $returnType    = \App\Entities\Actualizacion\Sesion::class;
 
     public function find($id=null) {
@@ -28,7 +28,7 @@ class SesionModel extends Model
                 c.Id = $id
             EOL;
              $query = $this->db->query($sql);
-        $rows = $query->getRow(1, \App\Entities\Actualizacion\Sesion::class);
+        $rows = $query->getRow(0, \App\Entities\Actualizacion\Sesion::class);
         return $rows; 
     }
     public function sesionId($id=null) {
@@ -50,7 +50,7 @@ class SesionModel extends Model
                 s.Id = $id
             EOL;
              $query = $this->db->query($sql);
-        $rows = $query->getRow(1, \App\Entities\Actualizacion\Sesion::class);
+        $rows = $query->getRow(0, \App\Entities\Actualizacion\Sesion::class);
         return $rows; 
     }
 

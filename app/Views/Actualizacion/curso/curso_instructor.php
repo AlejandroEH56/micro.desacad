@@ -40,7 +40,10 @@ use App\Controllers\Actualizacion\Curso;
 															</div>
 															<div class="modal-footer">
 																<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-																<a href="<?= url_to('\\' . Curso::class .'::deleteInstructor', $ins->Id_Curso, $ins->Id_Usuario )?>" class="btn btn-primary">Si</a>
+																<form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class .'::deleteInstructor', $ins->Id_Curso, $ins->Id_Usuario )?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Si</button>
+                                </form>
 															</div>
 															</div>
 														</div>

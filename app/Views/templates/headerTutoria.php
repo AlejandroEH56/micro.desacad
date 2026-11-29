@@ -56,10 +56,13 @@ use App\Controllers\Login;
                     </div>
                 </h6>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item" href="<?= url_to('\\' . Login::class . '::logout') ?>">
+                <form class="d-inline" method="post" action="<?= url_to('\\' . Login::class . '::logout') ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="dropdown-item">
                     <div class="dropdown-item-icon"><i data-feather="log-out"></i></div>
                     Cerrar sesión
-                </a>
+                </button>
+                                </form>
             </div>
         </li>
         </li>

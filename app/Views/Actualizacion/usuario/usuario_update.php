@@ -4,6 +4,12 @@ use App\Controllers\Actualizacion\Usuario;
 <!-- Contenido -->
 <!-- Contenido -->
 <div class="card mt-n10">
+    <?php if ($message = session()->getFlashdata('mensaje')): ?>
+        <p class="alert alert-success"><?= esc($message) ?></p>
+    <?php endif ?>
+    <?php if ($error = session()->getFlashdata('error')): ?>
+        <p class="alert alert-danger"><?= esc($error) ?></p>
+    <?php endif ?>
     <main>
         <!-- Main page content-->
         <div class="container-xl px-4 mt-4">
@@ -22,6 +28,7 @@ use App\Controllers\Actualizacion\Usuario;
                         <div class="card-header">Account Details</div>
                         <div class="card-body">
                             <form method="post" action="<?= url_to('\\' . Usuario::class . '::updateUser')?>">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="Id" value="<?= esc($usuario->Id) ?>">
 
                                 <div class="row mb-3">

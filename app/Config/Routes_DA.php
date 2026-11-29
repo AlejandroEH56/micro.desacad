@@ -14,34 +14,30 @@ $routes->group('rol',['filter' => 'sessionfilter:SuperUsuario'], function($route
     $routes->match(['get', 'post'], 'curso/crear',            [Curso::class, 'create']);
     $routes->get('curso/update/(:num)',                       [Curso::class, 'update']);
     $routes->post('curso/actualizar',                         [Curso::class, 'actualizar']);
-    $routes->get('curso/eliminar/(:num)',                     [Curso::class, 'cursoDelete']);
-    $routes->get('curso/deleteins/(:num)',                    [Curso::class, 'inscritoDelete']);
+    $routes->post('curso/eliminar/(:num)',                     [Curso::class, 'cursoDelete']);
+    $routes->post('curso/deleteins/(:num)/(:num)',                    [Curso::class, 'inscritoDelete']);
     $routes->get('curso/participantes/(:num)',                [Curso::class, 'inscritos']);
     $routes->match(['get', 'post'],'curso/acreditar/(:num)',  [Curso::class, 'acreditarCurso']);
-    $routes->post('curso/acreditar/guardar/(:num)',           [Curso::class, 'saveAcreditacion']);
+
     $routes->post('curso/agregar',                            [Curso::class, 'inscribirParti']);
     $routes->get('curso/lista/(:num)',                        [Curso::class, 'listInscritos']);
-    $routes->get('curso/concluir/(:num)',                     [Curso::class, 'concluirCurso']);
+    $routes->post('curso/concluir/(:num)',                     [Curso::class, 'concluirCurso']);
     $routes->get('curso/cedula/(:num)/(:num)',                [Curso::class, 'userCedula']);
-    $routes->get('curso/constancia/(:num)/(:num)',            [Curso::class, 'usuarioConstancia']);
+
     $routes->get('curso/constancias/(:num)',                  [Curso::class, 'constancias']);
     $routes->get('curso/instructor/(:num)',                   [Curso::class, 'mostrarInstructor']);
-    $routes->get('curso/ins/eliminar/(:num)/(:num)',          [Curso::class, 'deleteInstructor']);
+    $routes->post('curso/ins/eliminar/(:num)/(:num)',          [Curso::class, 'deleteInstructor']);
     $routes->post('curso/insertar',                           [Curso::class, 'insertarInstructor']);
     
-    $routes->get('curso/encuesta/ver/(:num)',                 [Curso::class, 'encuesta']);
-    //Adminiatrador
-    $routes->get('curso/constancia/(:num)',                   [Curso::class, 'cursoConstancia']);
+
     
-    $routes->get('curso/datos/(:num)/(:num)',                 [Curso::class, 'inscripcionCurso']);
-    $routes->get('curso/ins/(:num)/(:num)',                   [Curso::class, 'inscribir']);
     $routes->get('curso/logos',                               [Curso::class, 'logoShow']);
     $routes->post('curso/logo/actualizar/1/',                 [Curso::class, 'logoUpdate1']);
     $routes->post('curso/logo/actualizar/2/',                 [Curso::class, 'logoUpdate2']);
     $routes->post('curso/logo/actualizar/3/',                 [Curso::class, 'logoUpdate3']);
     $routes->post('curso/logo/actualizar/4/',                 [Curso::class, 'logoUpdate4']);
     $routes->post('curso/logo/actualizar/5/',                 [Curso::class, 'logoUpdate5']);
-    $routes->get('curso/bloqueo/(:num)',                      [Curso::class, 'toggleBloqueo']);
+    $routes->post('curso/bloqueo/(:num)',                      [Curso::class, 'toggleBloqueo']);
 
 
     $routes->get('periodo/mostrar',                         [Periodo::class, 'showAll']);
@@ -49,7 +45,7 @@ $routes->group('rol',['filter' => 'sessionfilter:SuperUsuario'], function($route
     $routes->match(['get', 'post'], 'periodo/crear',        [Periodo::class, 'create']);
     $routes->post('periodo/actualizar',                     [Periodo::class, 'update']);
     $routes->get('periodo/update/(:num)',                   [Periodo::class, 'update']);
-    $routes->get('periodo/delete/(:num)',                   [Periodo::class, 'delete']);
+    $routes->post('periodo/delete/(:num)',                   [Periodo::class, 'delete']);
     
     //Administrador
     $routes->get('usuario/mostrar',                                 [Usuario::class, 'showAll']);
@@ -61,14 +57,16 @@ $routes->group('rol',['filter' => 'sessionfilter:SuperUsuario'], function($route
     $routes->get('usuario/cuenta/(:num)',                           [Usuario::class, 'updateAccount']);
     $routes->post('usuario/actualizar',                             [Usuario::class, 'actualizar']);
     $routes->match(['get', 'post'], 'usuario/agregar/grado/(:num)', [Usuario::class, 'updateGrado']);
-    $routes->get('usuario/delete/(:num)',                           [Usuario::class, 'delete']);
+
     
     $routes->get('curso/resultado/(:num)/(:num)',             [Curso::class, 'userEncuesta']);
 });
 $routes->group('rol', ['filter' => 'sessionfilter:Docente'], function($routes) {
     //Docentes
+    $routes->get('curso/encuesta/ver/(:num)',                 [Curso::class, 'encuesta']);
+    $routes->get('curso/datos/(:num)/(:num)',                 [Curso::class, 'inscripcionCurso']);
+    $routes->post('curso/ins/(:num)/(:num)',                   [Curso::class, 'inscribir']);
     $routes->get('curso/concluido/(:num)',                    [Curso::class, 'cursoConcluido']);
-    //$routes->get('curso/encuesta/ver/(:num)',                 [Curso::class, 'encuesta']); checar que se vizualice para docentes
     $routes->post('curso/encuesta/guardar/(:num)',            [Curso::class, 'saveEncuesta']);//
     //$routes->get('curso/resultado/(:num)/(:num)',             [Curso::class, 'userEncuesta']);
     $routes->get('curso/visualizar/(:num)',                   [Curso::class, 'cursos']);
@@ -85,8 +83,9 @@ $routes->group('rol', ['filter' => 'sessionfilter:Invitado'], function($routes) 
     $routes->get('curso/final/(:num)',                          [Curso::class, 'impReporte']);
     $routes->get('curso/img/(:num)',                            [Curso::class, 'evidenciaCurso']);
     $routes->post('curso/img/guardar',                          [Curso::class, 'guardarImg']);
+    $routes->get('curso/img/archivo/(:num)/(:num)',            [Curso::class, 'evidenciaArchivo']);
     $routes->get('curso/img/ver/(:num)',                        [Curso::class, 'evidenciaVer']);
-    $routes->get('curso/img/eliminar/(:num)/(:num)',            [Curso::class, 'evidenciaDelete']);
+    $routes->post('curso/img/eliminar/(:num)/(:num)',            [Curso::class, 'evidenciaDelete']);
 });
 
 

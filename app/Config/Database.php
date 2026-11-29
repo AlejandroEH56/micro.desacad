@@ -27,8 +27,8 @@ class Database extends Config
     public array $default = [
         'DSN' => '',
         'hostname' => 'localhost',
-        'username' => 'desarrollo',
-        'password' => '123456Aa@',
+        'username' => '',
+        'password' => '',
         'database' => 'Desarrollo',
         'DBDriver' => 'MySQLi',
         'DBPrefix' => '',
@@ -50,8 +50,8 @@ class Database extends Config
     public array $tutorias = [
         'DSN' => '',
         'hostname' => 'localhost',
-        'username' => 'desarrollo',
-        'password' => '123456Aa@',
+        'username' => '',
+        'password' => '',
         'database' => 'tutorias',
         'DBDriver' => 'MySQLi',
         'DBPrefix' => '',

@@ -46,14 +46,7 @@ class TutoriaModel extends Model
             ];
         }
 
-        if (empty($data)) {
-            return false;
-        }
-        $builder = $this->db->table('asistencia');
-        if ($builder->insertBatch($data) > 0) {
-            return true;
-        }
-        return false;
+        return $this->insertUniqueBatch('asistencia', $data, ['Id_Tutoria' => $id_tutoria], 'tutoria_grupal', $id_tutoria);
     }
 
     /**
@@ -62,9 +55,8 @@ class TutoriaModel extends Model
      * @param string $fecha
      * @return bool
      */
-    public function guardarAcreditados(array $alumnos, string $fecha): bool
+    public function guardarAcreditados(array $alumnos, string $fecha, ?int $group = null): bool
     {
-        $this->db;
         $data = [];
         foreach ($alumnos as $alumno) {
             $data[] = [
@@ -74,14 +66,39 @@ class TutoriaModel extends Model
             ];
         }
 
-        if (empty($data)) {
+        return $this->insertUniqueBatch('acreditado', $data, [], 'grupo', $group);
+    }
+
+    private function insertUniqueBatch(string $table, array $rows, array $scope, string $lockTable, ?int $lockId): bool
+    {
+        $ids = array_column($rows, 'Id_Tutorado');
+        if ($ids === [] || count($ids) !== count(array_unique($ids)) || !$this->db->transBegin()) {
             return false;
         }
-        $builder = $this->db->table('acreditado');
-        if ($builder->insertBatch($data) > 0) {
-            return true;
+
+        $committed = false;
+        try {
+            if ($this->db->DBDriver === 'MySQLi') {
+                $lock = $this->db->query("SELECT Id FROM $lockTable WHERE Id = ? FOR UPDATE", [$lockId]);
+                if (!$lock || !$lock->getRowArray()) {
+                    return false;
+                }
+            }
+
+            $builder = $this->db->table($table);
+            if ($builder->where($scope)->whereIn('Id_Tutorado', $ids)->countAllResults()) {
+                return false;
+            }
+
+            $committed = $builder->insertBatch($rows) === count($rows)
+                && $this->db->transStatus() && $this->db->transCommit();
+
+            return $committed;
+        } finally {
+            if (!$committed) {
+                $this->db->transRollback();
+            }
         }
-        return false;
     }
 
     public function findTutorias(int $id_grupo)
