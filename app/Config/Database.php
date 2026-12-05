@@ -71,7 +71,6 @@ class Database extends Config
      * This database connection is used when
      * running PHPUnit database tests.
      */
-    //	public string $defaultGroup = 'tests';
     public array $tests = [
         'DSN' => '',
         'hostname' => '127.0.0.1',
@@ -98,12 +97,17 @@ class Database extends Config
     {
         parent::__construct();
 
-        // Ensure that we always set the database group to 'tests' if
-        // we are currently running an automated test suite, so that
-        // we don't overwrite live data on accident.
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
-            //	$this->defaultGroup = ENVIRONMENT;
         }
+    }
+
+    public static function connect($group = null, bool $getShared = true)
+    {
+        if (ENVIRONMENT === 'testing' && in_array($group, ['default', 'tutorias'], true)) {
+            $group = 'tests';
+        }
+
+        return parent::connect($group, $getShared);
     }
 }

@@ -46,6 +46,22 @@ def upload(app, path, form_page, fields, filename, contents, mime):
         return urlsplit(response.headers["Location"]).path
 
 
+def check_role_permissions(admin, teacher, instructor):
+    admin.get("/da/rol/usuario/mostrar").require_text("Usuarios")
+    admin.get("/ta/rol/periodos/agregar").require_text("Crear un nuevo periodo")
+
+    for app, path in (
+        (teacher, "/da/rol/usuario/mostrar"),
+        (teacher, "/ta/rol/periodos/agregar"),
+        (instructor, "/da/rol/usuario/mostrar"),
+        (instructor, "/ta/rol/tutorado/inicio"),
+    ):
+        status, headers, _ = app.request(path)
+        assert status in (302, 303) and urlsplit(headers["Location"]).path == "/menu_principal"
+
+    print("RBAC: permisos administrativos, separación entre módulos y denegación por rol.")
+
+
 def check_tutoring(admin, teacher_a, teacher_b, teacher_without_group):
     group_a = "/ta/rol/tutorado/tutor/grupos/menu/601/701"
     group_b = "/ta/rol/tutorado/tutor/grupos/menu/602/702"
@@ -247,7 +263,11 @@ def check_account(admin, teacher_base_url):
     admin.get(account).require_text("Puesto actualizado.")
     status, headers, _ = new_teacher.request(teacher_base_url)
     assert status in (302, 303) and urlsplit(headers["Location"]).path == "/"
-    print("Cuentas: alta con rol, grado, cambio de puesto y revocación de sesión previa.")
+
+    employee = sign_in(email)
+    status, headers, _ = employee.request(teacher_base_url)
+    assert status in (302, 303) and urlsplit(headers["Location"]).path == "/menu_principal"
+    print("Cuentas: alta con rol, grado, cambio de puesto, revocación de sesión previa y permisos del nuevo puesto.")
 
 
 def main():
@@ -258,6 +278,7 @@ def main():
     instructor_b = sign_in("qa-instructor-b@desacad.test")
     teacher_without_group = sign_in("qa-docente-sin-tutor@desacad.test")
 
+    check_role_permissions(admin, teacher_a, instructor_a)
     check_tutoring(admin, teacher_a, teacher_b, teacher_without_group)
     check_instructors(instructor_a, instructor_b)
     check_evidence(instructor_a, instructor_b)

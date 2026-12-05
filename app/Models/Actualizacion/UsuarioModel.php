@@ -80,9 +80,9 @@ class UsuarioModel extends Model
                 IF(u.sexo = 'M', o.Cargo_M, o.Cargo_H) AS Cargo
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
                 JOIN curso AS c ON c.Id = i.Id_Curso
             WHERE 
@@ -133,9 +133,9 @@ class UsuarioModel extends Model
                 
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
             WHERE 
                 u.Id =$id
@@ -184,9 +184,9 @@ class UsuarioModel extends Model
                 e.Id IS NOT NULL AS encuesta
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
                 JOIN curso AS c ON c.Id = i.Id_Curso
                 LEFT JOIN encuesta AS e ON e.Id_Inscripcion = i.Id
@@ -303,7 +303,7 @@ class UsuarioModel extends Model
                 pc.Nombre AS Periodo
             FROM
                     imparte_curso AS ic
-                    JOIN Desarrollo.usuario AS u on u.id = ic.Id_Usuario
+                    JOIN usuario AS u on u.id = ic.Id_Usuario
                 RIGHT JOIN curso AS c on c.id = ic.Id_Curso
                     JOIN inscripcion AS i ON i.Id_Curso = c.Id
                     JOIN periodo_curso AS pc on pc.Id = c.Id_Periodo

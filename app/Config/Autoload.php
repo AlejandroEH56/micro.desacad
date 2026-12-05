@@ -48,6 +48,15 @@ class Autoload extends AutoloadConfig
         'Dompdf'      => ROOTPATH . 'vendor/dompdf/dompdf/src',
     ];
 
+    public function __construct()
+    {
+        if (ENVIRONMENT === 'development' && env('database.default.database') === 'db_desarrollo_test') {
+            $this->psr4['App\\RbacIntegration'] = APPPATH . 'RbacIntegration';
+        }
+
+        parent::__construct();
+    }
+
     
     /**
      * -------------------------------------------------------------------

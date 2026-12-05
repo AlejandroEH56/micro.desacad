@@ -21,7 +21,7 @@ require $paths->systemDirectory . '/Boot.php';
 Boot::bootConsole($paths);
 
 $config = config(Database::class);
-if ($config->default['hostname'] !== dirname($app) . '/mysql.sock' || $config->default['database'] !== 'Desarrollo') {
+if ($config->default['hostname'] !== dirname($app) . '/mysql.sock' || !in_array($config->default['database'], ['Desarrollo', 'db_desarrollo_test'], true)) {
     throw new RuntimeException('Verifica el socket y la base de la instancia de pruebas.');
 }
 

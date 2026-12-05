@@ -3,18 +3,26 @@
 import argparse
 from pathlib import Path
 from os import environ
+import re
 import sqlite3
 import subprocess
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("lab", type=Path, help="Directorio temporal que contiene mysql.sock y la copia app/")
-lab = parser.parse_args().lab.resolve()
+parser.add_argument("--desarrollo", default="Desarrollo", help="Esquema MySQL de Actualización Docente")
+parser.add_argument("--tutorias", default="tutorias", help="Esquema MySQL de Tutorías")
+args = parser.parse_args()
+if not all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) for name in (args.desarrollo, args.tutorias)):
+    parser.error("Usa nombres de esquema válidos.")
+
+lab = args.lab.resolve()
 socket = lab / 'mysql.sock'
 if not str(lab).startswith('/tmp/desacad-') or not socket.is_socket():
     parser.error('Prepara un laboratorio desechable en /tmp/desacad-* con mysql.sock.')
 mysql = ['mysql', '--no-defaults', f'--socket={socket}', '--user=root', '--batch', '--skip-column-names']
 
 def sql(statement):
+    statement = statement.replace("USE Desarrollo;", f"USE `{args.desarrollo}`;").replace("USE tutorias;", f"USE `{args.tutorias}`;")
     result = subprocess.run(mysql, input=statement, text=True, capture_output=True, check=True)
     return result.stdout.strip()
 

@@ -1,5 +1,6 @@
 """Prueba HTTP con los datos ficticios de la semilla DesarrolloLocal."""
 
+import argparse
 import os
 import re
 from datetime import date, timedelta
@@ -105,14 +106,14 @@ def local_password():
     raise AssertionError("Falta DESACAD_LOCAL_PASSWORD en .env")
 
 
-def check_login(app):
+def check_login(app, email="admin@desacad.test"):
     login = app.get("/")
     login.require_text("Inicio de Sesión")
     if login.form_action is None or urljoin(app.base_url, login.form_action) != app.base_url:
         raise AssertionError(f"El formulario de {app.base_url} apunta a {login.form_action!r}")
 
     app.submit(login.form_action, login, {
-        "user": "admin@desacad.test",
+        "user": email,
         "password": local_password(),
     }, "/menu_principal")
     app.get("/menu_principal").require_text("Menú Principal")
@@ -140,6 +141,10 @@ def check_user_account(app):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qa", action="store_true", help="Usa el docente y grupo de DatosRbacPruebas para Tutorías.")
+    args = parser.parse_args()
+
     app = LocalApp()
     status, headers, _ = app.request("/da/rol/usuario/mostrar")
     assert status in (302, 303) and urljoin(app.base_url, headers["Location"]) == app.base_url
@@ -179,37 +184,46 @@ def main():
     app.get_pdf(f"/da/rol/curso/lista/{course_id}")
     print("Creación, consulta y PDF de un curso: OK")
 
-    dashboard = app.get("/ta/rol/tutorado/inicio")
+    tutoring_app = app
+    group_name = "Grupo de prueba"
+    student_number = "000000001"
+    if args.qa:
+        tutoring_app = LocalApp()
+        check_login(tutoring_app, "qa-rbac-docente-a@desacad.test")
+        group_name = "Grupo RBAC QA A"
+        student_number = "RBACQA00A"
+
+    dashboard = tutoring_app.get("/ta/rol/tutorado/inicio")
     groups = next(path for path in dashboard.links if re.fullmatch(r"/ta/rol/tutorado/tutor/grupos/\d+", path))
-    group_list = app.get(groups)
-    group_list.require_text("Grupo de prueba")
+    group_list = tutoring_app.get(groups)
+    group_list.require_text(group_name)
     group_menu = next(path for path in group_list.links if "/grupos/menu/" in path)
     group_id = group_menu.rsplit("/", 1)[1]
     create_tutoring = f"/ta/rol/tutorado/tutoria/{group_id}"
     tutoring_list = f"/ta/rol/tutorado/tutorias/{group_id}"
     prefix = "/ta/rol/tutorado/tutoria/asistencia/"
-    before = set(app.get(tutoring_list).links)
-    tutoring_form = app.get(create_tutoring)
-    app.submit(create_tutoring, tutoring_form, {
+    before = set(tutoring_app.get(tutoring_list).links)
+    tutoring_form = tutoring_app.get(create_tutoring)
+    tutoring_app.submit(create_tutoring, tutoring_form, {
         "Id_Grupo": group_id,
         "Id_Actividades": tutoring_form.options["Id_Actividades"][0],
         "Horas": "2",
         "Fecha": today.isoformat(),
     }, tutoring_list)
-    tutoring = app.get(tutoring_list)
+    tutoring = tutoring_app.get(tutoring_list)
     tutoring.require_text("Tutoria creada exitosmente.")
     attendance = next(path for path in tutoring.links if path.startswith(prefix) and path not in before)
-    attendance_form = app.get(attendance)
+    attendance_form = tutoring_app.get(attendance)
     pupil = next(name for name in attendance_form.inputs if name.startswith("alumnos["))
-    app.submit(attendance, attendance_form, {
+    tutoring_app.submit(attendance, attendance_form, {
         "Id_Tutoria": attendance_form.inputs["Id_Tutoria"],
         "Fecha": today.isoformat(),
         pupil: attendance_form.inputs[pupil],
     }, attendance)
-    saved = app.get(attendance)
+    saved = tutoring_app.get(attendance)
     saved.require_text("Asistencia del grupo guardada correctamente.")
-    saved.require_text("000000001")
-    app.get_pdf(f"/ta/rol/tutorado/tutorados/Informe/{group_id}")
+    saved.require_text(student_number)
+    tutoring_app.get_pdf(f"/ta/rol/tutorado/tutorados/Informe/{group_id}")
     print("Creación de tutoría, asistencia y PDF: OK")
 
 
