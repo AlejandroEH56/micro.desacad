@@ -1,8 +1,8 @@
 <?php
 namespace App\Controllers\Actualizacion;
 
-use CodeIgniter\Controller;
 use App\Controllers\BaseController;
+use App\Libraries\DateRange;
 use App\Models\Actualizacion\CursoModel;
 use App\Models\Actualizacion\PeriodoModel;
 use App\Models\Actualizacion\ImparteModel;
@@ -13,16 +13,10 @@ use App\Models\Actualizacion\SecuenciaModel;
 use App\Models\Actualizacion\ReporteModel;
 use App\Models\Actualizacion\EncuestaModel;
 use App\Models\Actualizacion\EvidenciasModel;
-use App\Models\Actualizacion\ConstanciaModel;
 use App\Entities\Actualizacion\Curso as CursoEntity;
-use App\Entities\Actualizacion\Encuesta as EncuestaEntity;
 use App\Entities\Actualizacion\Imparte as ImparteEntity;
 use App\Entities\Actualizacion\Sesion as SesionEntity;
-use App\Entities\Actualizacion\Secuencia as SecuenciaEntity;
 use App\Entities\Actualizacion\Reporte as ReporteEntity;
-use App\Entities\Actualizacion\Inscripcion as InscripcionEntity;
-use App\Entities\Actualizacion\Evidencias as EvidenciasEntity;
-use App\Entities\Actualizacion\Constancia as ConstanciaEntity;
 
 
 use Dompdf\Dompdf;
@@ -40,6 +34,58 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 class Curso extends BaseController {
 
     
+    private const COURSE_RULES = [
+        'Id_Periodo'    => 'required|is_natural_no_zero',
+        'Capacidad'     => 'required|is_natural_no_zero|less_than_equal_to[4294967295]',
+        'Nombre'        => 'required|max_length[255]|min_length[3]',
+        'Inicia'        => 'required|valid_date[Y-m-d]',
+        'Termina'       => DateRange::END_RULES,
+        'Objetivo'      => 'required|max_length[500]|min_length[3]',
+        'Lugar'         => 'required|max_length[255]|min_length[3]',
+        'Requerimiento' => 'required|max_length[255]|min_length[3]',
+        'Perfil'        => 'required|max_length[255]|min_length[3]',
+        'Duracion'      => 'required|max_length[5]|numeric|greater_than[0]',
+        'Horario'       => 'required|max_length[30]|min_length[3]',
+        'Clave'         => 'required|max_length[255]|min_length[3]',
+        'Folio'         => 'permit_empty|max_length[255]',
+    ];
+
+    private function currentUserId(): int
+    {
+        $id = (int) (session()->get('usuario')->Id ?? 0);
+        if ($id < 1) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $id;
+    }
+
+    private function requireOwnUser(int $id): void
+    {
+        if ($id !== $this->currentUserId()) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+    }
+
+    private function requireInstructorCourse(int $courseId): void
+    {
+        $assigned = model(ImparteModel::class)->builder()->where([
+            'Id_Curso' => $courseId,
+            'Id_Usuario' => $this->currentUserId(),
+        ])->countAllResults();
+
+        if (!$assigned) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+    }
+
+    private function requireSurveyCourse(int $enrollment): void
+    {
+        if (!model(EncuestaModel::class)->eligible($enrollment, $this->currentUserId())) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+    }
+
      public function showAll()
     {
         $model = model(CursoModel::class);
@@ -99,32 +145,7 @@ class Curso extends BaseController {
          
         $post = $this->request->getPost(['Id_Periodo', 'Capacidad', 'Nombre', 'Inicia', 'Termina', 'Objetivo', 'Lugar', 'Requerimiento', 'Perfil', 'Duracion', 'Horario', 'Clave', 'Folio']);
 
-        $sonValidos = $this->validateData($post, [
-            'Id_Periodo'    => 'required|numeric',
-            'Capacidad'     => 'required|numeric',
-            'Nombre'        => 'required|max_length[255]|min_length[3]',
-            'Inicia'        => 'required|valid_date',
-            'Termina'       => ['valid_date', static function ($value, $data, &$error, $field) {
-                if( empty($value) ) return true;
-
-                $inicia =  \DateTime::createFromFormat('Y-m-d', $data['Inicia'])->getTimestamp();
-                $termina = \DateTime::createFromFormat('Y-m-d', $value)->getTimestamp();
-
-                if( $termina < $inicia){
-                    $error = 'La fecha final no puede ser anterior a la fecha inicial';
-                    return false;
-                }
-                return true;
-            }],
-            'Objetivo'      => 'required|max_length[500]|min_length[3]',
-            'Lugar'         => 'required|max_length[255]|min_length[3]',
-            'Requerimiento' => 'required|max_length[255]|min_length[3]',
-            'Perfil'        => 'required|max_length[255]|min_length[3]',
-            'Duracion'      => 'required|max_length[5]|alpha_numeric_space|min_length[1]',
-            'Horario'       => 'required|max_length[30]|min_length[3]',
-            'Clave'         => 'required|max_length[255]|min_length[3]',
-            'Folio'         => 'max_length[255]',
-        ]);
+        $sonValidos = $this->validateData($post, self::COURSE_RULES);
 
         if (! $sonValidos ) {
 		    return view('templates/header', $data)
@@ -139,18 +160,20 @@ class Curso extends BaseController {
         $curso->Capacidad    = $post['Capacidad'];
         $curso->Nombre       = $post['Nombre'];
         $curso->Inicia       = $post['Inicia'];
-        $curso->Termina      = $post['Termina'];
+        $curso->Termina      = $post['Termina'] ?: null;
         $curso->Objetivo     = $post['Objetivo'];
         $curso->Lugar        = $post['Lugar'];
-        $curso->Requerimento = $post['Requerimiento'];
+        $curso->Requerimiento = $post['Requerimiento'];
         $curso->Perfil       = $post['Perfil'];
         $curso->Duracion     = $post['Duracion'];
         $curso->Horario      = $post['Horario'];
         $curso->Clave        = $post['Clave'];
         $curso->Folio        = $post['Folio']??NULL;
 
-        $model->save($curso);
-       
+        if (!$model->save($curso)) {
+            return redirect()->back()->withInput()->with('error', 'No se pudo guardar el curso.');
+        }
+
         return $this->response->redirect(url_to('\\' . Curso::class .'::showAll'));
 
     }
@@ -177,48 +200,30 @@ class Curso extends BaseController {
     }
     public function actualizar() {
         $model = model(CursoModel::class);
-        $id = $this->request->getpost('Id');
-        $post = $this->request->getPost(['Id_Periodo', 'Capacidad', 'Nombre', 'Inicia', 'Termina', 'Objetivo', 'Lugar', 'Requerimiento', 'Perfil', 'Duracion', 'Horario', 'Clave', 'Folio']);
+        $post = $this->request->getPost(['Id', 'Id_Periodo', 'Capacidad', 'Nombre', 'Inicia', 'Termina', 'Objetivo', 'Lugar', 'Requerimiento', 'Perfil', 'Duracion', 'Horario', 'Clave', 'Folio']);
         
-        $sonValidos = $this->validateData($post, [
-            'Capacidad'     => 'required|numeric',
-            'Nombre'        => 'required|max_length[255]|min_length[3]',
-            'Inicia'        => 'required|valid_date',
-            'Termina'       => ['valid_date', static function ($value, $data, &$error, $field) {
-                if( empty($value) ) return true;
-
-                $inicia =  \DateTime::createFromFormat('Y-m-d', $data['Inicia'])->getTimestamp();
-                $termina = \DateTime::createFromFormat('Y-m-d', $value)->getTimestamp();
-
-                if( $termina < $inicia){
-                    $error = 'La fecha final no puede ser anterior a la fecha inicial';
-                    return false;
-                }
-                return true;
-            }],
-            'Objetivo'      => 'required|max_length[500]|min_length[3]',
-            'Lugar'         => 'required|max_length[255]|min_length[3]',
-            'Requerimiento' => 'required|max_length[255]|min_length[3]',
-            'Perfil'        => 'required|max_length[255]|min_length[3]',
-            'Duracion'      => 'required|max_length[5]|numeric|greater_than[0]',
-            'Horario'       => 'required|max_length[30]|min_length[3]',
-            'Clave'         => 'required|max_length[255]|min_length[3]',
-            'Folio'         => 'max_length[255]',
-            'Id_Periodo'    => 'required|numeric'
-        ]);
+        $sonValidos = $this->validateData($post, self::COURSE_RULES + ['Id' => 'required|is_natural_no_zero']);
 
         if (! $sonValidos ) {
             return redirect()->back()->withInput();
         }
 
-        $model->update($id, $post);
+        $id = (int) $post['Id'];
+        if (!$model->get($id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        unset($post['Id']);
+        $post['Termina'] = $post['Termina'] ?: null;
+        if (!$model->updateDetails($id, $post)) {
+            return redirect()->back()->withInput()->with('error', 'No se pudo actualizar el curso. Revisa el cupo y el periodo seleccionado.');
+        }
         return $this->response->redirect(url_to('\\' . Curso::class .'::showAll'));
 
     }
 
     public function inscritos(int $id_curso){
         $model                = model(CursoModel::class);
-        $curso                = $model->find($id_curso);
+        $curso                = $model->find($id_curso) ?? throw PageNotFoundException::forPageNotFound();
         $puedeInscribir       = $model->contCapacidad($id_curso);
         log_message('debug', 'Valor de puedeInscribir: ' . ($puedeInscribir ? 'Sí' : 'No'));
         $umodel               = model(UsuarioModel::class);
@@ -250,106 +255,60 @@ class Curso extends BaseController {
     }
 
     public function inscribirParti()  {
-        helper('form');
-        
         $post = $this->request->getPost(['Id_Curso', 'Id_Usuario']);
-
-        $sonValidos = $this->validateData($post, [
-            'Id_Curso'      => 'required|numeric',
-            'Id_Usuario'    => 'required|numeric',
-        ]);
-
-        if (! $sonValidos ) {
-		    return view('templates/header')
-                . view('Actualizacion/curso/curso_participantes')
-                . view('templates/footer');
+        if (!$this->validateData($post, [
+            'Id_Curso' => 'required|is_natural_no_zero',
+            'Id_Usuario' => 'required|is_natural_no_zero',
+        ])) {
+            return redirect()->back()->withInput();
         }
-        
-        $model = model(InscripcionModel::class);
-        
-        $ins = new InscripcionEntity();
-        $ins->Id_Curso   = $post['Id_Curso'];
-        $ins->Id_Usuario = $post['Id_Usuario'];
-        
-        $model->save($ins);
-        $Id_Curso = $post['Id_Curso'];
-        return $this->response->redirect(url_to('\\' . Curso::class .'::inscritos', $Id_Curso ));
+
+        $courseId = (int) $post['Id_Curso'];
+        $saved = model(InscripcionModel::class)->enroll($courseId, (int) $post['Id_Usuario']);
+
+        return redirect()->to(url_to('\\' . self::class . '::inscritos', $courseId))
+            ->with($saved ? 'mensaje' : 'error', $saved ? 'Inscripción registrada.' : 'No hay cupo o el curso ya no admite inscripciones.');
     }
 
     public function concluirCurso(int $id_curso){
         $model    = model(CursoModel::class);
         
         $fecha = date('Y-m-d');
-        $model->concluir($id_curso, $fecha);
+        if (!$model->concluir($id_curso, $fecha)) {
+            return redirect()->to(url_to('\\' . self::class . '::inscritos', $id_curso))
+                ->with('error', 'No se pudo concluir el curso.');
+        }
 
         return $this->response->redirect(url_to('\\' . Curso::class .'::acreditarCurso',$id_curso));
     }
 
     public function acreditarCurso(int $id_curso){
-        $model                = model(InscripcionModel::class);
-        $cmodel               = model(CursoModel::class);
-        $constancia           = model(ConstanciaModel::class); 
-
-        $curso                = $cmodel->find($id_curso);
-        $usuarios             = $cmodel->enrrolledUsers($id_curso);
-        
-        $data = [
-            'title'             => 'Acreditación',
-            'curso'             => $curso,
-            'usuarios'          => $usuarios,
-        ];
-
-        if($this->request->is('get')) {
-        return view('templates/header', $data)
-            . view('Actualizacion/curso/curso_acreditar', $data)
-            . view('templates/footer');
+        $courses = model(CursoModel::class);
+        $course = $courses->find($id_curso);
+        if (!$course || !$courses->yaConcluido($id_curso)) {
+            return redirect()->to(url_to('\\' . self::class . '::inscritos', $id_curso))
+                ->with('error', 'Concluya el curso antes de acreditar participantes.');
         }
 
-        if ($this->request->is('post')) {
-            $post   = $this->request->getPost(['usuarios', 'Id_Curso']);
-            
-            $sonValidos = $this->validateData($post, [
-                'usuarios'      => 'required',
-            ]);
-            if (!empty($post['usuarios']) && !empty($post['Id_Curso'])) {
-                
-                $year = date('Y');//Año actual
+        if ($this->request->is('get')) {
+            $data = [
+                'title' => 'Acreditación',
+                'curso' => $course,
+                'usuarios' => $courses->enrrolledUsers($id_curso),
+            ];
 
-                 foreach ($post['usuarios'] as $usuarioId) {
-                    
-                    $existingRecord = $model->where('id', $usuarioId)  // Aquí 'id' es id_inscripcion
-                                            ->where('id_curso', $post['Id_Curso'])
-                                            ->first();  // Obtenemos el primer registro que coincida
-                
-                    if ($existingRecord && empty($existingRecord->Acreditado)) {
-                        // Actualizar acreditado 
-                        $model->set(['Acreditado' => 1])
-                                ->where('Id', $usuarioId)
-                                ->where('Id_Curso', $post['Id_Curso'])
-                                ->update();
-                        $lastConsecutive = $constancia->where('Anio', $year)
-                                                      ->orderBy('Consecutivo', 'DESC')
-                                                      ->first();  // Obtener el último número consecutivo
-
-                        $numeroConsecutivo = $lastConsecutive ? $lastConsecutive->Consecutivo + 1 : 1;  // Incrementamos el número
-
-                        $consecutivoFormateado = str_pad($numeroConsecutivo, 3, '0', STR_PAD_LEFT);
-                        // Guardamos el registro de acreditación
-                        $constancia->insert([
-                            'Id_Inscripcion'     => $usuarioId,
-                            'Fecha'              => date('Y-m-d'),
-                            'Anio'               => $year,
-                            'Consecutivo'        => $consecutivoFormateado
-                        ]);
-                        
-                    }
-                }
-            }
-            return $this->response->redirect(url_to('\\' . Curso::class .'::inscritos', $id_curso ));
-        } else {
-          // Si no se seleccionaron usuarios
-          session()->setFlashdata('error', 'No se seleccionaron docentes para acreditar.');
+            return view('templates/header', $data)
+                . view('Actualizacion/curso/curso_acreditar', $data)
+                . view('templates/footer');
         }
+
+        $ids = $this->request->getPost('usuarios');
+        $valid = is_array($ids) && $ids !== []
+            && $this->validateData(['usuarios' => $ids], ['usuarios.*' => 'required|is_natural_no_zero']);
+        $saved = $valid && model(InscripcionModel::class)->accredit($id_curso, array_map('intval', $ids));
+
+        return redirect()->to(url_to('\\' . self::class . ($saved ? '::inscritos' : '::acreditarCurso'), $id_curso))
+            ->with($saved ? 'mensaje' : 'error', $saved ? 'Acreditación registrada.' : 'Revise la selección de participantes.');
     }
 
     public function listInscritos(int $id_curso) {
@@ -419,11 +378,18 @@ class Curso extends BaseController {
         return $this->response->redirect(url_to('\\' . Curso::class .'::showAll'));
     }
 
-    public function inscritoDelete(int $id){
+    public function inscritoDelete(int $courseId, int $enrollmentId)
+    {
         $model = model(InscripcionModel::class);
-        $model->delete($id);
+        $enrollment = $model->where('Id_Curso', $courseId)->find($enrollmentId);
+        if (!$enrollment) {
+            throw PageNotFoundException::forPageNotFound();
+        }
 
-        return $this->response->redirect(url_to('\\' . Curso::class .'::showAll'));
+        $removed = $model->withdraw($courseId, $enrollmentId);
+
+        return redirect()->to(url_to('\\' . self::class . '::inscritos', $courseId))
+            ->with($removed ? 'mensaje' : 'error', $removed ? 'Inscripción retirada.' : 'No se pudo retirar la inscripción.');
     }
 
     public function mostrarInstructor(int $id_curso){
@@ -488,6 +454,7 @@ class Curso extends BaseController {
     }
 
     public function cursoConcluido(int $id_usuario){
+        $this->requireOwnUser($id_usuario);
         $model = model(CursoModel::class);
 
         $cursos = $model->misCursos($id_usuario);
@@ -504,9 +471,10 @@ class Curso extends BaseController {
     }
 
     public function encuesta(int $id_inscripcion){
+        $this->requireSurveyCourse($id_inscripcion);
         $encuesta = model(EncuestaModel::class);
       
-        $encuestaLlena = $this->verificarEncuestaLlena($id_inscripcion);
+        $encuestaLlena = $encuesta->completa($id_inscripcion);
     
         if ($encuestaLlena) {
             session()->setFlashdata('mensaje', 'La encuesta ya ha sido completada.');
@@ -526,13 +494,8 @@ class Curso extends BaseController {
 
     }
 
-    private function verificarEncuestaLlena($id_inscripcion) {
-        $encuestaModel = model(EncuestaModel::class);
-        
-        return $encuestaModel->isEncuestaCompleta($id_inscripcion);
-    }
-    
     public function saveEncuesta(int $id_inscripcion){
+        $this->requireSurveyCourse($id_inscripcion);
         $encuesta = model(EncuestaModel::class);
 
         if( $encuesta->completa($id_inscripcion) ) {
@@ -547,15 +510,14 @@ class Curso extends BaseController {
         foreach ($preguntas as $pregunta) {
             $preguntaNombre = 'p' . $pregunta['Id'];
             $campos_preguntas[] = $preguntaNombre;
-            $reglas_respuestas[$preguntaNombre] = 'required|numeric|greater_than_equal_to[1]|less_than_equal_to[5]';
+            $reglas_respuestas[$preguntaNombre] = 'required|in_list[1,2,3,4,5]';
         }
         
-        $campos = array_merge($campos_preguntas, ['Id_Inscripcion', 'Comentarios']);
+        $campos = array_merge($campos_preguntas, ['Comentarios']);
         $post = $this->request->getPost($campos);
 
         $sonValidos = $this->validateData($post, [
             'Comentarios'      => 'max_length[255]',
-            'Id_Inscripcion'   => 'required|numeric', // Campo oculto
         ] + $reglas_respuestas);
         
         if (! $sonValidos ) {
@@ -570,12 +532,9 @@ class Curso extends BaseController {
                . view('templates/footer');
         }
         
-        $idEncuesta = $encuesta->guardarRespuesta(
-            $post['Id_Inscripcion'],
-            $post['Comentarios'],
-            $preguntas,
-            $this->request->getPost($campos_preguntas)
-        );
+        if (!$encuesta->guardarRespuesta($id_inscripcion, $post['Comentarios'] ?? '', $preguntas, $post, $this->currentUserId())) {
+            return redirect()->back()->withInput()->with('error', 'No se pudo guardar la encuesta.');
+        }
 
         $usuario = session_get('usuario');
         return $this->response->redirect(url_to('\\' . Curso::class .'::cursoConcluido', $usuario->Id));
@@ -601,6 +560,7 @@ class Curso extends BaseController {
     }
 
     public function cursos(int $id_usuario) {
+        $this->requireOwnUser($id_usuario);
         $model = model(CursoModel::class);
 
         $cursos = $model->cursosActuales($id_usuario);
@@ -615,11 +575,12 @@ class Curso extends BaseController {
     }
 
     public function inscripcionCurso(int $id_curso,int $id_usuario)  {
+        $this->requireOwnUser($id_usuario);
         $model = model(CursoModel::class);
 
         $data = [
             'title'     => 'Detalles del Curso',
-            'curso'     => $model->find($id_curso),
+            'curso'     => $model->find($id_curso) ?? throw PageNotFoundException::forPageNotFound(),
         ];
         return view('templates/header', $data)
             . view('Actualizacion/curso/curso_inscripcion', $data)
@@ -627,17 +588,17 @@ class Curso extends BaseController {
     }
 
     public function inscribir(int $id_curso,int $id_usuario)  {
-        $model = model(InscripcionModel::class);
-        
-        $ins = new InscripcionEntity();
-        $ins->Id_Curso   = $id_curso;
-        $ins->Id_Usuario = $id_usuario;
-        
-        $model->save($ins);
-        return $this->response->redirect(url_to('\\' . Curso::class .'::cursoConcluido', $id_usuario));
+        $this->requireOwnUser($id_usuario);
+        if (!model(InscripcionModel::class)->enroll($id_curso, $id_usuario)) {
+            return redirect()->to(url_to('\\' . self::class . '::inscripcionCurso', $id_curso, $id_usuario))
+                ->with('error', 'No hay cupo o el curso ya no admite inscripciones.');
+        }
+
+        return redirect()->to(url_to('\\' . self::class . '::cursos', $id_usuario))->with('mensaje', 'Inscripción registrada.');
     }
 
     public function cursoInstructor(int $id_usuario){
+        $this->requireOwnUser($id_usuario);
         $model = model(CursoModel::class);
 
         $cursos = $model->imparUsuario($id_usuario);
@@ -652,6 +613,7 @@ class Curso extends BaseController {
     }
     
     public function actividadCurso(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
         $model        = model(CursoModel::class);
         $reporteModel = model(ReporteModel::class);
 
@@ -670,6 +632,7 @@ class Curso extends BaseController {
     }
     
     public function createSesion(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
         helper('form'); 
 
         $model = model(CursoModel::class);
@@ -687,7 +650,7 @@ class Curso extends BaseController {
         $post = $this->request->getPost(['Id_Curso', 'Tema', 'Contenido', 'Objetivo', 'Tecnicas', 'Actividades', 'Evaluacion', 'Materiales', 'Duracion']);
 
         $sonValidos = $this->validateData($post, [
-            'Id_Curso'      => 'required|numeric',
+            'Id_Curso'      => 'required|is_natural_no_zero',
             'Tema'          => 'required|max_length[255]|min_length[3]',
             'Contenido'     => 'required|max_length[255]|min_length[3]',
             'Objetivo'      => 'required|max_length[255]|min_length[3]',
@@ -698,7 +661,10 @@ class Curso extends BaseController {
             'Duracion'      => 'required|max_length[5]|numeric|greater_than[0]',
         ]);
 
-        if (! $sonValidos ) {
+        if (!$sonValidos || (int) $post['Id_Curso'] !== $id_curso) {
+            if ($sonValidos) {
+                $this->validator->setError('Id_Curso', 'La sesión debe pertenecer al curso indicado.');
+            }
 		    return view('templates/header', $data)
                 . view('Actualizacion/curso/curso_sesion')
                 . view('templates/footer');
@@ -707,7 +673,7 @@ class Curso extends BaseController {
         $model =  model(SesionModel::class);
         
         $sesion = new SesionEntity();
-        $sesion->Id_Curso    = $post['Id_Curso'];
+        $sesion->Id_Curso    = $id_curso;
         $sesion->Tema        = $post['Tema'];
         $sesion->Contenido   = $post['Contenido'];
         $sesion->Objetivo    = $post['Objetivo'];
@@ -718,10 +684,15 @@ class Curso extends BaseController {
         $sesion->Duracion    = $post['Duracion'];
 
         $idSesion = $model->insert($sesion);
-        return $this->response->redirect(url_to('\\' . Curso::class .'::createSecuencia', $idSesion));
+        if (!$idSesion) {
+            return redirect()->back()->withInput()->with('error', 'No se pudo guardar la sesión.');
+        }
+
+        return redirect()->to(url_to('\\' . self::class . '::createSecuencia', $idSesion, $id_curso));
     }
 
     public function impCarta(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
 
         $dompdf = new Dompdf();
         
@@ -745,11 +716,15 @@ class Curso extends BaseController {
     }
     
     public function createSecuencia(int $idSesion, int $id_curso){
+        $this->requireInstructorCourse($id_curso);
         helper('form');
         $model = model(CursoModel::class);
         $curso    = $model->find($id_curso);
         $model = model(SesionModel::class);
-        $sesion    = $model->sesionId($idSesion);
+        $sesion = $model->where('Id', $idSesion)->where('Id_Curso', $id_curso)->first();
+        if (!$sesion) {
+            throw PageNotFoundException::forPageNotFound();
+        }
 
         $data = [
             'title' => 'Crear Plan de Sesión',
@@ -762,67 +737,47 @@ class Curso extends BaseController {
             . view('Actualizacion/curso/curso_plan')
             . view('templates/footer');
         }
-        $post = $this->request->getPost(['Id_Sesion', 'Id_Fase', 'Temas', 'Objetivos', 'Tecnicas', 'Actividades', 'Duracion', 'Evaluacion', 'Materiales','Id_Sesion2', 'Id_Fase2', 'Temas2', 'Objetivos2', 'Tecnicas2', 'Actividades2', 'Duracion2', 'Evaluacion2', 'Materiales2', 'Id_Sesion3', 'Id_Fase3', 'Temas3', 'Objetivos3', 'Tecnicas3', 'Actividades3', 'Duracion3', 'Evaluacion3', 'Materiales3']);
-        
-        $sonValidos = $this->validateData($post, [
-            'Id_Sesion'     => 'required|numeric',
-            'Id_Fase'       => 'required|numeric',
-            'Temas'         => 'required|max_length[255]|min_length[3]',
-            'Objetivos'     => 'required|max_length[255]|min_length[3]',
-            'Tecnicas'      => 'required|max_length[255]|min_length[3]',
-            'Actividades'   => 'required|max_length[255]|min_length[3]',
-            'Duracion'      => 'required|max_length[5]|numeric|greater_than[0]',
-            'Evaluacion'    => 'required|max_length[255]|min_length[3]',
-            'Materiales'    => 'required|max_length[255]|min_length[3]',
-        ]);
+        $fieldRules = [
+            'Temas'       => 'required|max_length[255]|min_length[3]',
+            'Objetivos'   => 'required|max_length[255]|min_length[3]',
+            'Tecnicas'    => 'required|max_length[255]|min_length[3]',
+            'Actividades' => 'required|max_length[255]|min_length[3]',
+            'Duracion'    => 'required|max_length[5]|numeric|greater_than[0]',
+            'Evaluacion'  => 'required|max_length[255]|min_length[3]',
+            'Materiales'  => 'required|max_length[255]|min_length[3]',
+        ];
 
-        if (! $sonValidos ) {
-		    return view('templates/header', $data)
+        $rules = [];
+        foreach (['', '2', '3'] as $suffix) {
+            foreach ($fieldRules as $field => $rule) {
+                $rules[$field . $suffix] = $rule;
+            }
+        }
+        $post = $this->request->getPost(array_keys($rules));
+
+        if (!$this->validateData($post, $rules)) {
+            return view('templates/header', $data)
                 . view('Actualizacion/curso/curso_plan')
                 . view('templates/footer');
         }
-        
-        $model =  model(SecuenciaModel::class);
-        
-        $plan = new SecuenciaEntity();
-        $plan->Id_Sesion   = $post['Id_Sesion'];
-        $plan->Id_Fase     = $post['Id_Fase'];
-        $plan->Temas       = $post['Temas'];
-        $plan->Objetivos   = $post['Objetivos'];
-        $plan->Tecnicas    = $post['Tecnicas'];
-        $plan->Actividades = $post['Actividades'];
-        $plan->Duracion    = $post['Duracion'];
-        $plan->Evaluacion  = $post['Evaluacion'];
-        $plan->Materiales  = $post['Materiales'];
-        $plan2 = new SecuenciaEntity();
-        $plan2->Id_Sesion   = $post['Id_Sesion2'];
-        $plan2->Id_Fase     = $post['Id_Fase2'];
-        $plan2->Temas       = $post['Temas2'];
-        $plan2->Objetivos   = $post['Objetivos2'];
-        $plan2->Tecnicas    = $post['Tecnicas2'];
-        $plan2->Actividades = $post['Actividades2'];
-        $plan2->Duracion    = $post['Duracion2'];
-        $plan2->Evaluacion  = $post['Evaluacion2'];
-        $plan2->Materiales  = $post['Materiales2'];
-        $plan3 = new SecuenciaEntity();
-        $plan3->Id_Sesion   = $post['Id_Sesion3'];
-        $plan3->Id_Fase     = $post['Id_Fase3'];
-        $plan3->Temas       = $post['Temas3'];
-        $plan3->Objetivos   = $post['Objetivos3'];
-        $plan3->Tecnicas    = $post['Tecnicas3'];
-        $plan3->Actividades = $post['Actividades3'];
-        $plan3->Duracion    = $post['Duracion3'];
-        $plan3->Evaluacion  = $post['Evaluacion3'];
-        $plan3->Materiales  = $post['Materiales3'];
-        
-        $model->save($plan);
-        $model->save($plan2);
-        $model->save($plan3);
 
-        $usuario = session_get('usuario');
-        return $this->response->redirect(url_to('\\' . Curso::class .'::createSesion', $curso->Id));
+        $phases = [];
+        foreach (['', '2', '3'] as $index => $suffix) {
+            $phase = ['Id_Sesion' => $idSesion, 'Id_Fase' => $index + 1];
+            foreach (array_keys($fieldRules) as $field) {
+                $phase[$field] = $post[$field . $suffix];
+            }
+            $phases[] = $phase;
+        }
+        if (!model(SecuenciaModel::class)->savePlan($idSesion, $phases)) {
+            return redirect()->back()->withInput()->with('error', 'No se pudo guardar el plan completo.');
+        }
+
+        return redirect()->to(url_to('\\' . self::class . '::actividadCurso', $id_curso))->with('mensaje', 'Plan guardado.');
     }
+
     public function impPlan(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
 
         $dompdf = new Dompdf();
         
@@ -849,6 +804,7 @@ class Curso extends BaseController {
         
     } 
     public function createReporte(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
         helper('form'); 
     
         $model = model(CursoModel::class);
@@ -868,12 +824,12 @@ class Curso extends BaseController {
 
         $sonValidos = $this->validateData($post, [
 
-            'Id_Curso'          => 'required|numeric',
+            'Id_Curso'          => 'required|is_natural_no_zero',
             'Objetivos'         => 'required|max_length[255]|min_length[3]',
-            'Porcentaje_Obj'    => 'required|max_length[2]|numeric[1]',
+            'Porcentaje_Obj'    => 'required|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
             'Comentarios_Obj'   => 'required|max_length[255]|min_length[3]',
             'Expectativas'      => 'required|max_length[255]|min_length[3]',
-            'Porcentaje_Exp'    => 'required|max_length[2]|numeric[1]',
+            'Porcentaje_Exp'    => 'required|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
             'Comentarios_Exp'   => 'required|max_length[255]|min_length[3]',
             'Dinamica'          => 'required|max_length[255]|min_length[3]',
             'Areas'             => 'required|max_length[255]|min_length[3]',
@@ -886,16 +842,19 @@ class Curso extends BaseController {
   
         ]);
 
-        if (! $sonValidos ) {
+        if (!$sonValidos || (int) $post['Id_Curso'] !== $id_curso) {
+            if ($sonValidos) {
+                $this->validator->setError('Id_Curso', 'El reporte debe pertenecer al curso indicado.');
+            }
 		    return view('templates/header', $data)
-                . view('Actualizacion/curso/curso_sesion')
+                . view('Actualizacion/curso/curso_reporte')
                 . view('templates/footer');
         }
         
         $model =  model(ReporteModel::class);
         
         $curso = new ReporteEntity();
-        $curso->Id_Curso        = $post['Id_Curso'];
+        $curso->Id_Curso        = $id_curso;
         $curso->Objetivos       = $post['Objetivos'];
         $curso->Porcentaje_Obj  = $post['Porcentaje_Obj'];
         $curso->Comentarios_Obj = $post['Comentarios_Obj'];
@@ -911,12 +870,15 @@ class Curso extends BaseController {
         $curso->Evaluaciones    = $post['Evaluaciones'];
         $curso->Resultado       = $post['Resultado'];
 
-        $model->save($curso);
+        if (!$model->save($curso)) {
+            return redirect()->back()->withInput()->with('error', 'No se pudo guardar el reporte.');
+        }
        
         $usuario = session_get('usuario');
         return $this->response->redirect(url_to('\\' . Curso::class .'::cursoInstructor', $usuario->Id));
     }
     public function impReporte(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
         $dompdf = new Dompdf();
         $dompdf->set_option("isRemoteEnabled", true);
         $model = model(CursoModel::class);
@@ -938,6 +900,7 @@ class Curso extends BaseController {
 
     } 
     public function evidenciaCurso(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
         $model = model(CursoModel::class);
 
         $data = [
@@ -950,58 +913,44 @@ class Curso extends BaseController {
     }
 
     public function guardarImg(){
-        $model = new EvidenciasModel();
-
-        $validationRule = [
-            //'Iuserfile' => [
-            'Imagen' => [
-                'label'  => 'Image File',
-                'rules'  => [
-                    'uploaded[userfile]',
-                    'is_image[userfile]',
-                    'mime_in[userfile,image/jpg,image/jpeg,image/gif,image/png,image/webp]',
-                    'max_size[userfile,100]',
-                    'max_dims[userfile,1024,768]',
-                ],
-            ],
-        ];
-    
-        $file = $this->request->getFile('Imagen');
-       
-        if ($file->isValid()) {
-            
-            // Configurar la biblioteca de carga de archivos
-            $newName = $file->getRandomName();
-            $file->move(ROOTPATH . 'public/evidencias/', $newName);
-
-            // Obtener el ID del curso desde el formulario
-            $id_curso = $this->request->getPost('Id_Curso');
-    
-            // Crear una nueva entidad
-            $data = new EvidenciasEntity();
-    
-            // Establecer los datos en la entidad
-            $data->Id_Curso = $id_curso;
-            $data->Imagen = $file->getName(); // Nombre del archivo
-    
-            // Guardar la entidad en el modelo
-            $model->save($data);
-    
-            // Puedes realizar otras acciones después de la carga de la imagen y el guardado en la base de datos
-            // ...
-        
-            $usuario = session_get('usuario');
-            return $this->response->redirect(url_to('\\' . Curso::class .'::cursoInstructor', $usuario->Id));
-        } else {
-            // Manejar el caso en que no se haya enviado un archivo válido
-            //$error = $uploader->getErrorString(); // Corregir la variable a $uploader
-            
-                return redirect()->back()->withInput();
+        $courseId = $this->request->getPost('Id_Curso');
+        if ((!is_string($courseId) && !is_int($courseId)) || !filter_var($courseId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+            throw PageNotFoundException::forPageNotFound();
         }
-        
+        $this->requireInstructorCourse((int) $courseId);
+
+        $form = url_to('\\' . self::class . '::evidenciaCurso', $courseId);
+        if (!$this->validate(['Imagen' => [
+            'label' => 'Imagen',
+            'rules' => 'uploaded[Imagen]|is_image[Imagen]|mime_in[Imagen,image/jpeg,image/png,image/gif,image/webp]'
+                . '|ext_in[Imagen,jpg,jpeg,png,gif,webp]|max_size[Imagen,100]|max_dims[Imagen,1024,768]',
+        ]])) {
+            return redirect()->to($form)->with('error', $this->validator->getError('Imagen'));
+        }
+
+        if (!model(EvidenciasModel::class)->storeImage((int) $courseId, $this->request->getFile('Imagen'))) {
+            return redirect()->to($form)->with('error', 'No se pudo guardar la imagen.');
+        }
+
+        return redirect()->to(url_to('\\' . self::class . '::evidenciaVer', $courseId));
+    }
+
+    public function evidenciaArchivo(int $courseId, int $imageId)
+    {
+        $this->requireInstructorCourse($courseId);
+        $image = model(EvidenciasModel::class)->imageForCourse($imageId, $courseId);
+        if ($image === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $this->response->setHeader('Content-Type', $image['mime'])
+            ->setHeader('Cache-Control', 'private, no-store')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody($image['contents']);
     }
 
     public function evidenciaVer(int $id_curso){
+        $this->requireInstructorCourse($id_curso);
 
         $model = model(EvidenciasModel::class);
         $modelCurso = model(CursoModel::class);
@@ -1018,10 +967,11 @@ class Curso extends BaseController {
     }
 
     public function evidenciaDelete(int $id, int $id_curso){
+        $this->requireInstructorCourse($id_curso);
 
         $model = model(EvidenciasModel::class);
 
-        if ($model->imagenDelete($id)) {
+        if ($model->imagenDelete($id, $id_curso)) {
             return $this->response->redirect(url_to('\\' . Curso::class .'::evidenciaVer', $id_curso));
         } else {
             
@@ -1043,168 +993,61 @@ class Curso extends BaseController {
             . view('templates/footer');
     }
 
-    public function logoUpdate1(){
-        // Obtener el archivo subido
-    $archivo = $this->request->getFile('Imagen');
-    $nombreArchivo = 'logo1.png'; // Ya que este método es específico para logo1
-
-    // Validamos el archivo
-    if (!$archivo->isValid()) {
-        return redirect()->back()->with('error', 'Archivo inválido o no enviado');
+    public function logoUpdate1()
+    {
+        return $this->saveLogo(1);
     }
 
-    // Verificamos tipo de imagen permitido
-    $mime = $archivo->getClientMimeType();
-    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'])) {
-        return redirect()->back()->with('error', 'Tipo de imagen no permitido (solo JPG, PNG o WEBP)');
+    public function logoUpdate2()
+    {
+        return $this->saveLogo(2);
     }
 
-    // Tamaño máximo: 2MB
-    if ($archivo->getSize() > 2 * 1024 * 1024) {
-        return redirect()->back()->with('error', 'La imagen supera el tamaño permitido (2MB)');
+    public function logoUpdate3()
+    {
+        return $this->saveLogo(3);
     }
 
-    // Definimos la ruta donde se va a guardar
-    $rutaDestino = WRITEPATH . '../public/logos/' . $nombreArchivo;
-
-    // Movemos el archivo (sobrescribiendo si ya existe)
-    try {
-        $archivo->move(dirname($rutaDestino), $nombreArchivo, true); // true = sobrescribe
-        return redirect()->back()->with('mensaje', 'Imagen "logo1" actualizada con éxito');
-    } catch (\Exception $e) {
-        return redirect()->back()->with('error', 'Error al guardar la imagen: ' . $e->getMessage());
-    }
+    public function logoUpdate4()
+    {
+        return $this->saveLogo(4);
     }
 
-    public function logoUpdate2(){
-        // Obtener el archivo subido
-    $archivo = $this->request->getFile('Imagen');
-    $nombreArchivo = 'logo2.png'; // Ya que este método es específico para logo1
-
-    // Validamos el archivo
-    if (!$archivo->isValid()) {
-        return redirect()->back()->with('error', 'Archivo inválido o no enviado');
+    public function logoUpdate5()
+    {
+        return $this->saveLogo(5);
     }
 
-    // Verificamos tipo de imagen permitido
-    $mime = $archivo->getClientMimeType();
-    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'])) {
-        return redirect()->back()->with('error', 'Tipo de imagen no permitido (solo JPG, PNG o WEBP)');
-    }
-
-    // Tamaño máximo: 2MB
-    if ($archivo->getSize() > 2 * 1024 * 1024) {
-        return redirect()->back()->with('error', 'La imagen supera el tamaño permitido (2MB)');
-    }
-
-    // Definimos la ruta donde se va a guardar
-    $rutaDestino = WRITEPATH . '../public/logos/' . $nombreArchivo;
-
-    // Movemos el archivo (sobrescribiendo si ya existe)
-    try {
-        $archivo->move(dirname($rutaDestino), $nombreArchivo, true); // true = sobrescribe
-        return redirect()->back()->with('mensaje', 'Imagen "logo2" actualizada con éxito');
-    } catch (\Exception $e) {
-        return redirect()->back()->with('error', 'Error al guardar la imagen: ' . $e->getMessage());
-    }
-    }
-
-    public function logoUpdate3(){
-        // Obtener el archivo subido
-    $archivo = $this->request->getFile('Imagen');
-    $nombreArchivo = 'logo3.png'; // Ya que este método es específico para logo1
-
-    // Validamos el archivo
-    if (!$archivo->isValid()) {
-        return redirect()->back()->with('error', 'Archivo inválido o no enviado');
-    }
-
-    // Verificamos tipo de imagen permitido
-    $mime = $archivo->getClientMimeType();
-    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'])) {
-        return redirect()->back()->with('error', 'Tipo de imagen no permitido (solo JPG, PNG o WEBP)');
-    }
-
-    // Tamaño máximo: 2MB
-    if ($archivo->getSize() > 2 * 1024 * 1024) {
-        return redirect()->back()->with('error', 'La imagen supera el tamaño permitido (2MB)');
-    }
-
-    // Definimos la ruta donde se va a guardar
-    $rutaDestino = WRITEPATH . '../public/logos/' . $nombreArchivo;
-
-    // Movemos el archivo (sobrescribiendo si ya existe)
-    try {
-        $archivo->move(dirname($rutaDestino), $nombreArchivo, true); // true = sobrescribe
-        return redirect()->back()->with('mensaje', 'Imagen "logo3" actualizada con éxito');
-    } catch (\Exception $e) {
-        return redirect()->back()->with('error', 'Error al guardar la imagen: ' . $e->getMessage());
-    }
-    }
-
-    public function logoUpdate4(){
-        // Obtener el archivo subido
-    $archivo = $this->request->getFile('Imagen');
-    $nombreArchivo = 'logo4.png'; // Ya que este método es específico para logo1
-
-    // Validamos el archivo
-    if (!$archivo->isValid()) {
-        return redirect()->back()->with('error', 'Archivo inválido o no enviado');
-    }
-
-    // Verificamos tipo de imagen permitido
-    $mime = $archivo->getClientMimeType();
-    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'])) {
-        return redirect()->back()->with('error', 'Tipo de imagen no permitido (solo JPG, PNG o WEBP)');
-    }
-
-    // Tamaño máximo: 2MB
-    if ($archivo->getSize() > 2 * 1024 * 1024) {
-        return redirect()->back()->with('error', 'La imagen supera el tamaño permitido (2MB)');
-    }
-
-    // Definimos la ruta donde se va a guardar
-    $rutaDestino = WRITEPATH . '../public/logos/' . $nombreArchivo;
-
-    // Movemos el archivo (sobrescribiendo si ya existe)
-    try {
-        $archivo->move(dirname($rutaDestino), $nombreArchivo, true); // true = sobrescribe
-        return redirect()->back()->with('mensaje', 'Imagen "logo4" actualizada con éxito');
-    } catch (\Exception $e) {
-        return redirect()->back()->with('error', 'Error al guardar la imagen: ' . $e->getMessage());
-    }
-    }
-
-    public function logoUpdate5(){
-        // Obtener el archivo subido
-        $archivo = $this->request->getFile('Imagen');
-        $nombreArchivo = 'logo5.png'; // Ya que este método es específico para logo1
-
-        // Validamos el archivo
-        if (!$archivo->isValid()) {
-            return redirect()->back()->with('error', 'Archivo inválido o no enviado');
+    private function saveLogo(int $slot)
+    {
+        $back = url_to('\\' . self::class . '::logoShow');
+        if (!$this->validate(['Imagen' => [
+            'label' => 'Logo',
+            'rules' => 'uploaded[Imagen]|is_image[Imagen]|mime_in[Imagen,image/jpeg,image/png,image/webp]'
+                . '|ext_in[Imagen,jpg,jpeg,png,webp]|max_size[Imagen,2048]|max_dims[Imagen,2048,2048]',
+        ]])) {
+            return redirect()->to($back)->with('error', $this->validator->getError('Imagen'));
         }
 
-        // Verificamos tipo de imagen permitido
-        $mime = $archivo->getClientMimeType();
-        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'])) {
-            return redirect()->back()->with('error', 'Tipo de imagen no permitido (solo JPG, PNG o WEBP)');
+        $contents = file_get_contents($this->request->getFile('Imagen')->getTempName());
+        $image = $contents !== false && function_exists('imagecreatefromstring') ? @imagecreatefromstring($contents) : false;
+        $directory = FCPATH . 'logos';
+        $staged = $image ? @tempnam($directory, 'logo-stage-') : false;
+        if (!$staged) {
+            return redirect()->to($back)->with('error', 'No se pudo procesar el logo.');
         }
 
-        // Tamaño máximo: 2MB
-        if ($archivo->getSize() > 2 * 1024 * 1024) {
-            return redirect()->back()->with('error', 'La imagen supera el tamaño permitido (2MB)');
-        }
-
-        // Definimos la ruta donde se va a guardar
-        $rutaDestino = WRITEPATH . '../public/logos/' . $nombreArchivo;
-
-        // Movemos el archivo (sobrescribiendo si ya existe)
         try {
-            $archivo->move(dirname($rutaDestino), $nombreArchivo, true); // true = sobrescribe
-            return redirect()->back()->with('mensaje', 'Imagen "logo5" actualizada con éxito');
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Error al guardar la imagen: ' . $e->getMessage());
+            if (!@imagepng($image, $staged) || !@chmod($staged, 0644)
+                || !@rename($staged, $directory . '/logo' . $slot . '.png')) {
+                return redirect()->to($back)->with('error', 'No se pudo guardar el logo.');
+            }
+
+            return redirect()->to($back)->with('mensaje', 'Logo actualizado.');
+        } finally {
+            if (is_file($staged)) {
+                @unlink($staged);
+            }
         }
     }
 

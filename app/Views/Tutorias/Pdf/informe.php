@@ -198,7 +198,7 @@
 </head>
 
 <header>
-    <img src="data:image/png;base64,<?= base64_encode(file_get_contents('logos/logo_ITSH.png')) ?>" height="8%" width="7%" margin-left="20%">
+    <img src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/logo_ITSH.png')) ?>" height="8%" width="7%" margin-left="20%">
     <p class="txt"><b>INSTITUTO TECNOLÓGICO SUPERIOR DE HUATUSCO</b></p>
     <p class="txt"><b>DEPARTAMENTO DE DESARROLLO ACADÉMICO</b></p>
     <p class="txt">PROGRAMA INSTITUCIONAL DE TUTORÍA</p>

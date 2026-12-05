@@ -45,7 +45,7 @@ $routes->group('ta', static function ($routes) {
 
 $routes->match(['get', 'post'], '/',  [Login::class, 'login']);
 $routes->get('login/sesion1',                [Login::class, 'login']);
-$routes->get('logout',                       [Login::class, 'logout']);
+$routes->post('logout',                       [Login::class, 'logout']);
 $routes->get('menu_principal',               [Principal::class, 'index']);
 $routes->get('pagina/choose',                [Page::class, 'choose']);
 

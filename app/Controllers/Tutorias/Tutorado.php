@@ -3,6 +3,8 @@
 namespace App\Controllers\Tutorias;
 
 use App\Controllers\BaseController;
+use App\Libraries\DateRange;
+use App\Libraries\TutoriasAccess;
 
 use App\Models\Tutorias\TutoradoModel;
 use App\Entities\Tutorias\Tutorado as TutoradoEntity;
@@ -74,24 +76,13 @@ class Tutorado extends BaseController
 
         $model = model(TutorModel::class);
 
-        $id = $this->request->getpost('Id');
+        TutoriasAccess::require($model->get($id) !== null);
         $data = $this->request->getPost(['Id_Usuario', 'Inicia', 'Termina']);
 
         $sonValidos = $this->validateData($data, [
-            'Id_Usuario'  => 'required|numeric',
-            'Inicia'      => 'required|valid_date',
-            'Termina'     => ['valid_date', static function ($value, $data, &$error, $field) {
-                if (empty($value)) return true;
-
-                $inicia =  \DateTime::createFromFormat('Y-m-d', $data['Inicia'])->getTimestamp();
-                $termina = \DateTime::createFromFormat('Y-m-d', $value)->getTimestamp();
-
-                if ($termina < $inicia) {
-                    $error = 'La fecha final no puede ser anterior a la fecha inicial';
-                    return false;
-                }
-                return true;
-            }],
+            'Id_Usuario'  => 'required|is_natural_no_zero',
+            'Inicia'      => 'required|valid_date[Y-m-d]',
+            'Termina'     => DateRange::END_RULES,
         ]);
 
         if (! $sonValidos) {
@@ -99,6 +90,7 @@ class Tutorado extends BaseController
             return $this->response->redirect(url_to('\\' . Tutorado::class . '::showUpdateTutor', $id));
         }
 
+        $data['Termina'] = $data['Termina'] ?: null;
         if (!$model->update($id, $data)) {
             session()->setFlashdata('error', 'Error en el proceso de actualizar los datos del tutor.');
             return $this->response->redirect(url_to('\\' . Tutorado::class . '::showUpdateTutor', $id));
@@ -115,9 +107,14 @@ class Tutorado extends BaseController
      */
     public function showTutorias(int $id_grupo): ResponseInterface
     {
+        (new TutoriasAccess())->group($id_grupo);
+        $grupo = $this->tutoradoM->grupoId($id_grupo);
+        if ($grupo === null) {
+            throw PageNotFoundException::forPageNotFound('No se encontró el grupo de tutorías.');
+        }
+
         $model = model(TutoriaModel::class);
         $tutorias = $model->findTutorias($id_grupo);
-        $grupo      = $this->tutoradoM->grupoIdTutoria($id_grupo);
 
         $data = [
             'title' => 'Tutorias del Grupo',
@@ -143,6 +140,7 @@ class Tutorado extends BaseController
      */
     public function showCreateTutoria(int $idGrupo): ResponseInterface
     {
+        (new TutoriasAccess())->group($idGrupo, true);
         $grupo = $this->tutoradoM->grupoId($idGrupo);
 
         $amodel       = model(ActividadModel::class);
@@ -175,26 +173,30 @@ class Tutorado extends BaseController
      */
     public function createTutoria(int $idGrupo)
     {
+        $access = new TutoriasAccess();
+        $group = $access->group($idGrupo, true);
 
         helper('form');
         $post = $this->request->getPost(['Id_Grupo', 'Id_Actividades', 'Horas', 'Fecha']);
 
         $sonValidos = $this->validateData($post, [
-            'Id_Grupo'       => 'required|numeric',
-            'Id_Actividades' => 'required|numeric',
-            'Horas'          => 'required|numeric',
-            'Fecha'          => 'required|valid_date',
+            'Id_Grupo'       => 'required|is_natural_no_zero',
+            'Id_Actividades' => 'required|is_natural_no_zero',
+            'Horas'          => 'required|decimal|greater_than[0]|less_than_equal_to[9999.99]',
+            'Fecha'          => 'required|valid_date[Y-m-d]',
         ]);
 
-        if (! $sonValidos) {
-            session()->setFlashdata('error', $this->validator->getErrors());
-            return $this->response->redirect(url_to('\\' . Tutorado::class . '::showCreateTutoria', $idGrupo));
+        if (!$sonValidos || (int) $post['Id_Grupo'] !== $idGrupo
+            || !$access->dateInGroup($group, $post['Fecha'])
+            || !model(ActividadModel::class)->find((int) $post['Id_Actividades'])) {
+            return redirect()->to(url_to('\\' . self::class . '::showCreateTutoria', $idGrupo))
+                ->withInput()->with('error', $this->validator->getErrors() ?: ['Revise el grupo, la actividad y la fecha del periodo.']);
         }
 
         $model =  model(TutoriaModel::class);
 
         $tutoria = new TutoriaEntity();
-        $tutoria->Id_Grupo        = $post['Id_Grupo'];
+        $tutoria->Id_Grupo        = $idGrupo;
         $tutoria->Id_Actividades  = $post['Id_Actividades'];
         $tutoria->Horas           = $post['Horas'];
         $tutoria->Fecha           = $post['Fecha'];
@@ -209,10 +211,11 @@ class Tutorado extends BaseController
 
     public function showAddTutorados(int $idGrupo): ResponseInterface
     {
+        (new TutoriasAccess())->group($idGrupo, true);
         $grupo = $this->tutoradoM->grupoId($idGrupo);
 
         $amodel  = model(AlumnoModel::class);
-        $alumnos = $amodel->findAlumn();
+        $alumnos = $amodel->findAlumn(excludeGroup: $idGrupo);
 
         $data = [
             'title' => 'Agregar Alumnos',
@@ -231,33 +234,36 @@ class Tutorado extends BaseController
 
     public function addTutorados(int $idGrupo): ResponseInterface
     {
+        $access = new TutoriasAccess();
+        $access->group($idGrupo, true);
         helper('form');
 
         $post   = $this->request->getPost(['Id_Grupo', 'alumnos']);
 
-        $sonValidos = $this->validateData($post, [
-            'Id_Grupo'     => 'required|numeric', // Campo oculto
-        ]);
-
-        if (! $sonValidos) {
-            return $this->response->redirect(url_to('\\' . Tutorado::class . '::showAddTutorados', $idGrupo));
+        $alumnos = $post['alumnos'];
+        $eligible = model(AlumnoModel::class)->builder()->whereNotIn(
+            'Id',
+            $access->members($idGrupo)->select('t.Id_Alumno')
+        );
+        if (!is_scalar($post['Id_Grupo']) || (string) $post['Id_Grupo'] !== (string) $idGrupo
+            || !$access->validSelection($alumnos, $eligible)
+            || !$this->tutoradoM->guardarTutorados($idGrupo, $alumnos)) {
+            return redirect()->to(url_to('\\' . self::class . '::showAddTutorados', $idGrupo))
+                ->with('error', ['Seleccione alumnos válidos que aún no pertenecen al grupo.']);
         }
 
-        $this->tutoradoM->guardarTutorados(
-            $post['Id_Grupo'],
-            $post['alumnos'],
-        );
-
-        return $this->response->redirect(url_to('\\' . Tutorado::class . '::showTutores'));
+        return redirect()->to(url_to('\\' . self::class . '::showTutorados', $idGrupo))
+            ->with('mensaje', 'Alumnos agregados correctamente.');
     }
 
     public function showTutorados(int $id_grupo): ResponseInterface
     {
+        (new TutoriasAccess())->group($id_grupo);
         $tutorados = $this->tutoradoM->findTutorado($id_grupo);
         $grupo     = $this->tutoradoM->grupoId($id_grupo);
 
         $amodel = model(AlumnoModel::class);
-        $alumno = $amodel->findAlumn();
+        $alumno = $amodel->findAlumn(excludeGroup: $id_grupo);
         $nalumno = [];
         foreach ($alumno as $a) {
             $nalumno[$a->Id] = $a->Nombre;
@@ -281,30 +287,28 @@ class Tutorado extends BaseController
 
     public function addTutorado(): ResponseInterface
     {
-        $post = $this->request->getPost(['Id_Alumno', 'Id_Grupo']);
-
-        $sonValidos = $this->validateData($post, [
-            'Id_Alumno'    => 'required|numeric',
-            'Id_Grupo'     => 'required|numeric',
-        ]);
-
-        if (!$sonValidos) {
-            session()->setFlashdata('error', $this->validator->getErrors());
-            return $this->response->redirect(url_to('\\' . Tutorado::class . '::showTutorados', $post['Id_Grupo']));
+        $group = $this->request->getPost('Id_Grupo');
+        $student = $this->request->getPost('Id_Alumno');
+        if ((!is_int($group) && !is_string($group)) || !filter_var($group, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+            return redirect()->back()->with('error', ['Grupo inválido.']);
         }
 
-        $tutorado = new TutoradoEntity();
-        $tutorado->Id_Alumno   = $post['Id_Alumno'];
-        $tutorado->Id_Grupo    = $post['Id_Grupo'];
+        $access = new TutoriasAccess();
+        $access->group((int) $group, true);
+        $eligible = model(AlumnoModel::class)->builder()->whereNotIn(
+            'Id',
+            $access->members((int) $group)->select('t.Id_Alumno')
+        );
+        $saved = $access->validSelection([$student], $eligible)
+            && $this->tutoradoM->guardarTutorados((int) $group, [$student]);
 
-        $this->tutoradoM->save($tutorado);
-
-        session()->setFlashdata('mensaje', 'Alumno agregado correctamente.');
-        return $this->response->redirect(url_to('\\' . Tutorado::class . '::showTutorados', $post['Id_Grupo']));
+        return redirect()->to(url_to('\\' . self::class . '::showTutorados', $group))
+            ->with($saved ? 'mensaje' : 'error', $saved ? 'Alumno agregado correctamente.' : ['Alumno inválido o ya registrado.']);
     }
 
     public function dataTutor(int $id)
     {
+        (new TutoriasAccess())->tutor($id);
         $tutor = $this->tutoradoM->dataTutor($id);
 
         $data = [
@@ -324,6 +328,7 @@ class Tutorado extends BaseController
 
     public function findTutorados(int $id): ResponseInterface
     {
+        (new TutoriasAccess())->user($id);
         $tutorados = $this->tutoradoM->findTutorados($id);
         $grupo     = $this->tutoradoM->grupoAlum($id);
 
@@ -400,6 +405,7 @@ class Tutorado extends BaseController
      */
     public function showTutoriaAsistencia(int $id): ResponseInterface
     {
+        (new TutoriasAccess())->tutorial($id);
         $model = model(TutoriaModel::class);
 
         $tutoria = $model->findTutoria($id);
@@ -431,28 +437,32 @@ class Tutorado extends BaseController
      */
     public function tutoriaAsistencia(int $id): ResponseInterface
     {
+        $access = new TutoriasAccess();
+        $group = $access->tutorial($id, true);
         helper('form');
         $model = model(TutoriaModel::class);
         // Recibiendo datos
         $post   = $this->request->getPost(['Id_Tutoria', 'alumnos', 'Fecha']);
 
         $sonValidos = $this->validateData($post, [
-            'Id_Tutoria'   => 'required|numeric', // Campo oculto
+            'Id_Tutoria'   => 'required|is_natural_no_zero', // Campo oculto
             'alumnos'      => 'required',
-            'Fecha'        => 'required|valid_date',
+            'Fecha'        => 'required|valid_date[Y-m-d]',
         ]);
 
-        if (! $sonValidos) {
-            session()->setFlashdata('error', $this->validator->getErrors());
-            return $this->response->redirect(url_to('\\' . Tutorado::class . '::showTutoriaAsistencia', $id));
+        if (!$sonValidos || (int) $post['Id_Tutoria'] !== $id
+            || !$access->dateInGroup($group, $post['Fecha'])
+            || !$access->validSelection($post['alumnos'], $access->members((int) $group['Id']), 't.Id')) {
+            return redirect()->to(url_to('\\' . self::class . '::showTutoriaAsistencia', $id))
+                ->with('error', $this->validator->getErrors() ?: ['Revise la tutoría, la fecha y los alumnos del grupo.']);
         }
 
         if (!$model->guardarTutorados(
-            $post['Id_Tutoria'],
+            $id,
             $post['alumnos'],
             $post['Fecha'],
         )) {
-            session()->setFlashdata('error', ['error' => 'Error en el proceso de guardar la asistencia.']);
+            session()->setFlashdata('error', ['La selección incluye asistencias ya registradas o no se pudo guardar.']);
             return $this->response->redirect(url_to('\\' . Tutorado::class . '::showTutoriaAsistencia', $id));
         }
 
@@ -467,18 +477,13 @@ class Tutorado extends BaseController
      */
     public function showAlumAcreditado(int $id): ResponseInterface
     {
-        helper('form');
-        $model = model(TutoriaModel::class);
-
-        $tuto = $model->tutoriaGrupal($id);
-        $tutoria = $model->findTutoria($id);
+        (new TutoriasAccess())->group($id);
         $acreditados = $this->tutoradoM->showAcreditados($id);
 
         $data = [
             'title'     => 'Acreditar Alumnos',
-            'tutoria'   => $tutoria,
             'listaAcreditados' => $acreditados,
-            'tuto'      => $tuto,
+            'groupId'   => $id,
         ];
         return $this->response
             ->setBody(
@@ -497,6 +502,8 @@ class Tutorado extends BaseController
      */
     public function alumAcreditado(int $id): ResponseInterface
     {
+        $access = new TutoriasAccess();
+        $group = $access->group($id, true);
         helper('form');
         $model = model(TutoriaModel::class);
 
@@ -504,18 +511,20 @@ class Tutorado extends BaseController
 
         $sonValidos = $this->validateData($post, [
             'alumnos'      => 'required',
-            'Fecha'        => 'required|valid_date',
+            'Fecha'        => 'required|valid_date[Y-m-d]',
         ]);
 
-        if (! $sonValidos) {
-            session()->setFlashdata('error', $this->validator->getErrors());
-            return $this->response->redirect(url_to('\\' . Tutorado::class . '::showAlumAcreditado', $id));
+        if (!$sonValidos || !$access->dateInGroup($group, $post['Fecha'])
+            || !$access->validSelection($post['alumnos'], $access->members($id), 't.Id')) {
+            return redirect()->to(url_to('\\' . self::class . '::showAlumAcreditado', $id))
+                ->with('error', $this->validator->getErrors() ?: ['Revise la fecha y los alumnos del grupo.']);
         }
         if (!$model->guardarAcreditados(
             $post['alumnos'],
             $post['Fecha'],
+            $id,
         )) {
-            session()->setFlashdata('error', 'Error en el proceso de guardar acreditados.');
+            session()->setFlashdata('error', ['La selección incluye alumnos ya acreditados o no se pudo guardar.']);
             return $this->response->redirect(url_to('\\' . Tutorado::class . '::showAlumAcreditado', $id));
         }
         session()->setFlashdata('mensaje', 'Acreditacion guardada correctamente.');

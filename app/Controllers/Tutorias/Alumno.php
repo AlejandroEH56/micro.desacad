@@ -3,6 +3,7 @@
 namespace App\Controllers\Tutorias;
 
 use App\Controllers\BaseController;
+use App\Filters\SessionFilter;
 use App\Models\Tutorias\AlumnoModel;
 use App\Entities\Tutorias\Alumno as AlumnoEntity;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -27,7 +28,8 @@ class Alumno extends BaseController
      */
     public function showAlumnos(): ResponseInterface
     {
-        $alumnos = $this->alumnoM->findAlumn();
+        $tutorUser = SessionFilter::hasPermission('SuperUsuario') ? null : (int) session()->get('usuario')->Id;
+        $alumnos = $this->alumnoM->findAlumn($tutorUser);
 
         $data = [
             'title' => 'Alumnos',

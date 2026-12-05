@@ -30,7 +30,7 @@ use App\Controllers\Actualizacion\Curso;
                         </div>
                         <div class="col-md-2">
                             <label for="Porcentaje">%</label>
-                            <input class="form-control" rows="2" name="Porcentaje_Obj" value="<?= set_value('Porcentaje') ?>"></input>
+                            <input class="form-control" rows="2" name="Porcentaje_Obj" value="<?= set_value('Porcentaje_Obj') ?>"></input>
                         </div>
                         <div class="col-md-5">
                             <label for="Comentarios">Comentarios</label>
@@ -45,7 +45,7 @@ use App\Controllers\Actualizacion\Curso;
                         </div>
                         <div class="col-md-2">
                             <label for="Porcentaje">%</label>
-                            <input class="form-control" rows="2" name="Porcentaje_Exp" value="<?= set_value('Porcentaje') ?>"></input>
+                            <input class="form-control" rows="2" name="Porcentaje_Exp" value="<?= set_value('Porcentaje_Exp') ?>"></input>
                         </div>
                         <div class="col-md-5">
                             <label for="Comentarios">Comentarios</label>

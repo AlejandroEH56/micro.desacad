@@ -62,7 +62,7 @@ $rbac = service('Rbac');
                     </div>
                 </a>
             <?php endif; ?>
-            <?php if ($rbac->check('Docente', session()->get('iDpuesto'))): ?>
+            <?php if ($tutor && $rbac->check('Docente', session()->get('iDpuesto'))): ?>
                 <!-- Acceso para tutores -->
                 <a class="card card-icon lift lift-sm mb-4 bg-luz" href="<?= url_to('\\' . Grupo::class . '::showGrupos', esc($tutor->Id)) ?>">
                     <div class="row g-0">

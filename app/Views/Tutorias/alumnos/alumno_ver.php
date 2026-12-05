@@ -6,7 +6,9 @@ use App\Controllers\Tutorias\Alumno;
     <div class="card-header">
         <div class="row justify-content-between align-items-center">
             <span class="col-sm-2"><?= esc($title) ?></span>
-            <a class="col-sm-auto btn btn-primary" href="<?= url_to('\\' . Alumno::class . '::crearAlumno') ?>" data-bs-toggle="tooltip" data-bs-title="Agregar Alumno"><i class="fa-solid fa-plus"></i>Agregar Alumno</a>
+            <?php if (\App\Filters\SessionFilter::hasPermission('SuperUsuario')): ?>
+                <a class="col-sm-auto btn btn-primary" href="<?= url_to('\\' . Alumno::class . '::showCrearAlumno') ?>" data-bs-toggle="tooltip" data-bs-title="Agregar Alumno"><i class="fa-solid fa-plus"></i>Agregar Alumno</a>
+            <?php endif ?>
         </div>
     </div>
     <div class="card-body">

@@ -1,0 +1,36 @@
+# Bitácora de correcciones de Micro desacad
+
+Implementación del 29 de noviembre de 2026 en el directorio de trabajo basado en `develop` y la revisión `5827ae3`. La línea base registró 20 pruebas de PHPUnit, 51 aserciones y un recorrido HTTP en Apache local. [Plan](plan-de-correccion.md) · [Resultados de la nueva ejecución](../pruebas/resultados-y-cobertura.md)
+
+## Hallazgos de seguridad
+
+| Hallazgo del diagnóstico | Cambio aplicado | Verificación |
+| --- | --- | --- |
+| Diagnóstico PHP y archivos en el directorio público | Se retiraron los dos diagnósticos. Se trasladaron las imágenes históricas a `storage/evidencias/` y la base SQLite a `writable/local/`. Apache bloquea el acceso directo al directorio de evidencias anterior. | La aplicación arranca desde `public/`. El recorrido HTTP verifica el rechazo del acceso directo desde la copia de prueba. |
+| Credenciales MySQL versionadas | Se vaciaron los campos de usuario y contraseña en la configuración de `Desarrollo` y `tutorias`. Cada grupo carga sus valores desde el entorno. | Ambos esquemas funcionaron con la configuración externa de la instancia aislada. La rotación y la retirada de credenciales anteriores corresponden al administrador institucional. |
+| Acceso a expedientes y escrituras de Tutorías | Se aplicó sesión y permiso a `ta/*`. El administrador conserva acceso general y gestiona catálogos. Cada tutor docente activo accede a sus grupos y a los alumnos y expedientes de esos grupos. Los informes y PDF aplican el mismo alcance. | Se ejercitaron administrador, dos tutores, un docente sin tutor asignado y un visitante. Pasaron las consultas permitidas y las denegaciones sobre otros grupos y PDF. |
+| Nombres del alumnado sin escape de salida | Las vistas escapan los nombres como texto y vinculan cada etiqueta a su casilla mediante el ID correspondiente. | El formulario de asistencia conserva las comillas y el signo `&` de un nombre ficticio. |
+| Autorización de instructores por curso | Las actividades, sesión, plan, reporte, PDF y evidencias comprueban la relación `imparte_curso` con el usuario de sesión. La sesión y el reporte se graban en el curso de la URL. | Dos instructores accedieron a su curso. Pasaron sesión, planeación, reporte y descarga de PDF, con denegación HTTP en un curso ajeno. |
+| Validación y acceso a evidencias | Se validan el tipo real, la extensión, el tamaño y las dimensiones de `Imagen`. Las nuevas imágenes se guardan en `writable/uploads/evidencias/` y su descarga requiere una asignación al curso. Se serializa el borrado de cada fila y se restaura el archivo privado si falla la baja. | Pasaron la subida PNG, el rechazo de texto y de un archivo superior al límite, la descarga autorizada y el borrado por POST. PHPUnit reprodujo un fallo de base de datos al dar de baja la fila y verificó la restauración del archivo. |
+| Cambios de estado con GET | Se cambiaron a POST con CSRF las bajas, bloqueos, inscripciones, conclusión, eliminación de actividad y cierre de sesión. Los formularios y enlaces afectados usan los nuevos métodos. | El registro de rutas muestra POST con CSRF. El recorrido HTTP comprueba que GET y un POST sin CSRF dejan intacta una inscripción y que la baja autorizada funciona. |
+| Titularidad de la encuesta | Consulta y guardado se habilitan para el titular de una inscripción en un curso concluido. Se usa el ID de la ruta y se guardan encabezado y respuestas en una transacción. | La encuesta propia funcionó y la consulta de otra inscripción se denegó. Pasaron el reintento y la reversión ante un fallo de respuesta. |
+
+## Recorridos y nuevos hallazgos
+
+| Recorrido | Cambio y evidencia |
+| --- | --- |
+| Alta, puesto y grado | Usuario, grado inicial y puesto se agrupan en MySQL. PHP-RBAC asigna el rol al ID del puesto y el filtro comprueba su vigencia en cada solicitud protegida. El formulario de grado guarda de forma independiente. El alta, el cambio de puesto, el nuevo grado y la invalidación del puesto anterior pasaron en HTTP con IDs distintos. |
+| Alta y edición de curso | Comparten fechas ISO, capacidad entera positiva, duración numérica positiva y requerimiento obligatorio. La edición sincroniza el límite de cupo con las inscripciones existentes. Se repitieron las pruebas de validación y el alta nominal. |
+| Inscripción y baja | Ambas entradas respetan bloqueo, conclusión, fecha de inicio, cupo y duplicados. Se bloquea la fila del curso al registrar o retirar una inscripción. La lista administrativa ahora distingue el ID de usuario del ID de inscripción y confirma el curso al darla de baja. Con dos conexiones MySQL quedó una sola inscripción para el último cupo. |
+| Acreditación y constancias | Se exige curso concluido y se graban acreditación y constancia como una unidad. Se serializa el consecutivo anual, se ordena numéricamente y se añade una clave única en MySQL. Pasaron los reintentos, la reversión por fallo de escritura y dos acreditaciones simultáneas. |
+| Sesión, plan y reporte | Se corrige el campo `Tema`, la ruta de dos parámetros, el guardado de las tres fases y el rango del porcentaje de reporte, que admite 100. Se verificaron los tres guardados y los PDF del instructor. |
+| Grupos y periodos | Las fechas de alta y edición comparten validación. Se conserva el nombre textual, el semestre se guarda como entero del 1 al 9 y la fecha del grupo debe pertenecer a su periodo. |
+| Tutorados, asistencia, acreditación y canalizaciones | Se verifican pertenencia, selección única, horas positivas, vigencia y las relaciones entre alumno, tutoría individual y departamento. Se registra el lote completo o se revierte. La consulta de seguimiento respeta el mismo grupo. |
+| Rutas sin implementación | Se retiraron `Curso::usuarioConstancia`, `Curso::cursoConstancia`, `Curso::saveAcreditacion` y `Usuario::delete`, junto con los enlaces asociados. Se conservan la emisión agrupada de constancias y la acreditación mediante el formulario existente. La baja de cuentas requiere una decisión sobre el historial y sus relaciones. |
+| Carga de logos | La revisión detectó que el flujo confiaba en el tipo enviado por el cliente. Las cinco acciones comparten validación por contenido, tamaño y dimensiones, y recodifican a PNG antes de sustituir el archivo. La vista de logos y los PDF de constancia y encuesta usan rutas del proyecto para sus imágenes. |
+
+## Decisiones y verificaciones operativas
+
+- Se conservaron los permisos `SuperUsuario`, `Docente` e `Invitado` y la asignación de roles por organigrama. En Tutorías se permite consultar el historial del grupo mientras el tutor siga asignado y vigente. Las escrituras requieren un periodo escolar activo y una fecha dentro de ese periodo.
+- Se adoptaron la escala entera de 1 a 5 del formulario, el cierre de inscripciones al llegar la fecha de inicio y el catálogo de nueve semestres de la interfaz. La escala institucional, el mínimo de asistencia para acreditar y el tratamiento de periodos solapados requieren confirmación del área responsable.
+- Quedan por verificar la rotación de credenciales, la matriz real de permisos, la migración de archivos y datos históricos, la compensación ante una caída real de PHP-RBAC y la presentación visual de los PDF institucionales. [Aplicación en un entorno existente](aplicacion-en-un-entorno-existente.md)

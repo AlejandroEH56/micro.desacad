@@ -44,7 +44,7 @@ use App\Controllers\Actualizacion\Curso;
                         <?php $i++ ?>
                         <div class="gallery-item">
                                 <?php
-                                    $imgSrc = base_url('evidencias/' . $img->Imagen);
+                                    $imgSrc = url_to('\\' . Curso::class . '::evidenciaArchivo', $curso->Id, $img->Id_Img);
                                 ?>
                                 <img src="<?= esc($imgSrc, 'html') ?>" alt="Imagen del curso" style="width: 300px; height: 300px;">
                                 <a href="<?= esc($imgSrc, 'html') ?>" download="<?= esc($img->Imagen) ?>" class="btn btn-transparent-dark" data-bs-toggle="tooltip" data-bs-title="Descargar"><i class="fa-solid fa-download"></i></a>
@@ -61,12 +61,14 @@ use App\Controllers\Actualizacion\Curso;
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-                                            <a href="<?= url_to('\\' . Curso::class .'::evidenciaDelete', $img->Id_Img, $curso->Id)?>" class="btn btn-primary">Si</a>
+                                            <form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class .'::evidenciaDelete', $img->Id_Img, $curso->Id)?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Si</button>
+                                </form>
                                         </div>
                                         </div>
                                     </div>
                                 </div>
-                                </form>
                             </div>
                         <?php endforeach; ?>
                     <?php else: ?>

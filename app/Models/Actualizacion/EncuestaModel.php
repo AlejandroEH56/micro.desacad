@@ -2,7 +2,7 @@
 namespace App\Models\Actualizacion;
 
 use CodeIgniter\Model;
-use App\Entities\Actualizacion\Encuesta as EncuestaEntity;
+use Throwable;
 
 class EncuestaModel extends Model
 {
@@ -35,34 +35,60 @@ class EncuestaModel extends Model
         return (bool)$row->Completado;
     }
     
-    public function guardarRespuesta(int $idInscripcion, string $comentarios, array $preguntas, array $respuestas){
-        $this->db;
-        
-        
-        $encuesta = new EncuestaEntity();
-        $encuesta->Id_Inscripcion   = $idInscripcion;
-        $encuesta->Comentarios      = $comentarios;       
-        $idEncuesta = $this->insert($encuesta);
-        
-        foreach($preguntas as $pregunta) {
-            $r = [
-                'Id_Encuesta' => $idEncuesta,
-                'Id_Pregunta' => $pregunta['Id'],
-                'Respuesta'   => $respuestas['p' . $pregunta['Id']],
-            ];
-            $builder = $this->db->table('encuesta_respuestas');
-            $builder->insert($r);
-        }
-    
-        return $idEncuesta;
+    public function eligible(int $enrollment, int $user): bool
+    {
+        $course = $this->db->table('inscripcion i')->select('c.Concluido')
+            ->join('curso c', 'c.Id = i.Id_Curso')->where(['i.Id' => $enrollment, 'i.Id_Usuario' => $user])
+            ->get()->getRowArray();
+
+        return !empty($course['Concluido']);
     }
 
-    public function isEncuestaCompleta($id_inscripcion) {
-        $resultado = $this->db->table('encuesta')
-            ->where('id_inscripcion', $id_inscripcion)
-            ->get()
-            ->getRow();
-    
-        return !empty($resultado);
+    public function guardarRespuesta(int $enrollment, string $comments, array $questions, array $answers, int $user): bool
+    {
+        if ($questions === [] || !$this->db->transBegin()) {
+            return false;
+        }
+
+        $committed = false;
+        try {
+            $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+            $record = $this->db->query('SELECT Id FROM inscripcion WHERE Id = ?' . $lock, [$enrollment]);
+            if (!$record || !$record->getRowArray() || !$this->eligible($enrollment, $user)) {
+                return false;
+            }
+            if ($this->completa($enrollment)) {
+                $committed = $this->db->transCommit();
+
+                return $committed;
+            }
+
+            $survey = $this->insert(['Id_Inscripcion' => $enrollment, 'Comentarios' => $comments]);
+            if (!$survey) {
+                return false;
+            }
+
+            $rows = [];
+            foreach ($questions as $question) {
+                $rows[] = [
+                    'Id_Encuesta' => $survey,
+                    'Id_Pregunta' => $question['Id'],
+                    'Respuesta' => $answers['p' . $question['Id']],
+                ];
+            }
+
+            $committed = $this->db->table('encuesta_respuestas')->insertBatch($rows) === count($rows)
+                && $this->db->transStatus() && $this->db->transCommit();
+
+            return $committed;
+        } catch (Throwable $exception) {
+            log_message('error', 'No se pudo guardar la encuesta: {message}', ['message' => $exception->getMessage()]);
+
+            return false;
+        } finally {
+            if (!$committed) {
+                $this->db->transRollback();
+            }
+        }
     }
 }

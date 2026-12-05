@@ -16,7 +16,7 @@ use App\Controllers\Tutorias\Grupo;
             <?php else: ?>
                 <?php foreach ($grupos as $grupo): ?>
                     <?php $usuario = session_get('usuario'); ?>
-                    <a class="card card-icon lift lift-sm mb-4 bg-luz" href="<?= url_to('\\' . Grupo::class . '::gruposMenu', $usuario->Id, $grupo->Id) ?>">
+                    <a class="card card-icon lift lift-sm mb-4 bg-luz" href="<?= url_to('\\' . Grupo::class . '::gruposMenu', $idTutor, $grupo->Id) ?>">
                         <div class="row g-0">
                             <div class="col-auto card-icon-aside bg-primary"><i class="text-white-50" data-feather="compass"></i></div>
                             <div class="col">

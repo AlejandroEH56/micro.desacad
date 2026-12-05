@@ -22,9 +22,7 @@ use App\Controllers\Actualizacion\Usuario;
                 </tr>
             </thead>
             <tbody>
-                <?php $u = 0; ?>
                 <?php foreach ($usuarios as $usuario): ?>
-                    <?php $u++ ?>
                     <tr>
                         <td><?= esc($usuario->Nombre) ?></td>
                         <td><?= esc($usuario->Curp) ?></td>
@@ -33,24 +31,6 @@ use App\Controllers\Actualizacion\Usuario;
                         <td><?= esc($usuario->Sexo) ?></td>
                         <td>
                             <a href="<?= url_to('\\' . Usuario::class . '::userShow', $usuario->Id) ?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip" data-bs-title="Editar cuenta"><i class="fa-solid fa-circle-user"></i></a>
-                            <a data-bs-toggle="modal" data-bs-target="#Modal<?= $u ?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip" data-bs-title="Eliminar"><i class="fa-regular fa-trash-can"></i></a>
-                            <div class="modal fade" id="Modal<?= $u ?>" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h1 class="modal-title fs-5" id="exampleModalLabel">Eliminar</h1>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            ¿Estas seguro de eliminar el usuario "<?= esc($usuario->Nombre) ?>"?
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-                                            <a href="<?= url_to('\\' . Usuario::class . '::delete', $usuario->Id) ?>" class="btn btn-primary">Si</a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
                         </td>
 
                     </tr>

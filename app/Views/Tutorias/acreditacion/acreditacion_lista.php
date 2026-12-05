@@ -52,8 +52,8 @@ use App\Controllers\Tutorias\Tutorado;
                             <?php foreach ($listaAcreditados as $alumno): if ($alumno->acreditado == 0): ?>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" id="flexSwitchCheckDefault" name="alumnos[<?= $i++ ?>]" value="<?= $alumno->Id_Tutorado ?>">
-                                        <label class="form-check-label" for="flexSwitchCheckDefault" name="<?= $alumno->Nombre ?>" for="alumno_<?= $alumno->Id_Tutorado ?>">
-                                            <?= $alumno->Nombre ?>
+                                        <label class="form-check-label" for="flexSwitchCheckDefault" name="<?= esc($alumno->Nombre) ?>" for="alumno_<?= $alumno->Id_Tutorado ?>">
+                                            <?= esc($alumno->Nombre) ?>
                                         </label>
                                     </div>
                             <?php endif;

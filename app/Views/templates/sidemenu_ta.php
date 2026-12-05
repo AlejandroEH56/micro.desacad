@@ -83,7 +83,7 @@ $rbac = service('Rbac');
                     </div>
                 <?php endif; ?>
 
-                <?php if ($rbac->check('Docente', session()->get('iDpuesto'))): ?>
+                <?php if ($rbac->check('Docente', session()->get('iDpuesto')) && ($currentTutor = model(\App\Models\Tutorias\TutorModel::class)->getTutorId((int) $usuario->Id))): ?>
                     <a class="nav-link collapsed" href="javascript:void(0);" data-bs-toggle="collapse" data-bs-target="#collapseTutorias" aria-expanded="false" aria-controls="collapseDashboards">
                         <div class="fa-solid fa-chalkboard-user"></div>
                         Tutorías
@@ -91,7 +91,7 @@ $rbac = service('Rbac');
                     </a>
                     <div class="collapse" id="collapseTutorias" data-bs-parent="#accordionSidenav">
                         <nav class="sidenav-menu-nested nav accordion" id="accordionSidenavPages">
-                            <a class="nav-link" href="<?= url_to('\\' . Grupo::class . '::showGrupos', $usuario->Id) ?>">Grupos</a>
+                            <a class="nav-link" href="<?= url_to('\\' . Grupo::class . '::showGrupos', $currentTutor->Id) ?>">Grupos</a>
                             <!--    <a class="nav-link" href="/*url_to('\\' . Tutorado::class .'::showCanalizacion', $usuario->Id) */">Individuales</a>
                     <a class="nav-link" href="/* url_to('\\' . Tutorado::class .'::findTutorados', $usuario->Id) */">Grupo</a>
                     <a class="nav-link" href="/*url_to('\\' . Tutorado::class . '::showTutorias', $usuario->Id) */">Tutorías</a>-->

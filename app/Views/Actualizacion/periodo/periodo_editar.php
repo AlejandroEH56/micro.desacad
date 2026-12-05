@@ -35,6 +35,9 @@ use App\Controllers\Actualizacion\Periodo;
         </div>
         <div>
             <?= validation_list_errors() ?>
+            <?php foreach ((array) session()->getFlashdata('error') as $error): ?>
+                <p class="alert alert-danger"><?= esc($error) ?></p>
+            <?php endforeach ?>
         </div>
     </div>
 </div>

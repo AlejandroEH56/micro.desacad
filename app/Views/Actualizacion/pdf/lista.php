@@ -157,10 +157,10 @@
             <thead>
 
                 <tr>
-                    <td height="1%" width="15%" rowspan="3" align="center"><img src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/post_logo_educ.jpg'))?>" height="100px" width="80%"></td>
+                    <td height="1%" width="15%" rowspan="3" align="center"><img src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/post_logo_educ.jpg'))?>" height="100px" width="80%"></td>
                     <td height="1%" width="25%"rowspan="2" >Lista de Asistencia</td>
                     <td height="1%" width="12%"rowspan="1" class="t">Código: M00-SC-DP-020-R07</td>
-                    <td height="1%" width="11%" rowspan="3" align="center"><img src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/TecNM_logo.png'))?>" height="70px" width="70%" ></td>
+                    <td height="1%" width="11%" rowspan="3" align="center"><img src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/TecNM_logo.png'))?>" height="70px" width="70%" ></td>
                 </tr>
                 <tr>
                     <td rowspan="1" class="t">Revisión: 0</td>

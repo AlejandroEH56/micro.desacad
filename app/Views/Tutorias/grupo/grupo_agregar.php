@@ -59,15 +59,15 @@ use App\Controllers\Tutorias\Tutorado;
                         <div class="col-md-4 mt-3">
                             <label for="Semestre">Semestre</label>
                             <select class="form-select" type="input" name="Semestre" id="Semestre">
-                                <option value="Primero">PRIMERO</option>
-                                <option value="Segundo">SEGUNDO</option>
-                                <option value="Tercero">TERCERO</option>
-                                <option value="Cuarto">CUARTO</option>
-                                <option value="Quinto">QUINTO</option>
-                                <option value="Sexto">SEXTO</option>
-                                <option value="Septimo">SEPTIMO</option>
-                                <option value="Octavo">OCTAVO</option>
-                                <option value="Noveno">NOVENO</option>
+                                <option value="1">PRIMERO</option>
+                                <option value="2">SEGUNDO</option>
+                                <option value="3">TERCERO</option>
+                                <option value="4">CUARTO</option>
+                                <option value="5">QUINTO</option>
+                                <option value="6">SEXTO</option>
+                                <option value="7">SEPTIMO</option>
+                                <option value="8">OCTAVO</option>
+                                <option value="9">NOVENO</option>
                             </select>
                         </div>
                     </div>

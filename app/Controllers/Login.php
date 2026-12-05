@@ -39,7 +39,13 @@ class Login extends BaseController
             //echo "Datos incorrectos";
             //die();
         }
-        $puesto  = $model->puesto($usuario->Id);
+        $puesto = $model->puesto($usuario->Id);
+        if ($puesto === null) {
+            session()->setFlashdata('error', 'La cuenta requiere un puesto vigente.');
+            return view('Login/Login_Inicio');
+        }
+
+        session()->regenerate(true);
 
         session()->set(
             'usuario',

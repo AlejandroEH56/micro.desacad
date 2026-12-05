@@ -285,10 +285,10 @@
             <thead>
 
                 <tr>
-                    <td height="20px" width="9%" rowspan="3"><img class="mi-imagen" src="data:image/jpg;base64,<?= base64_encode(file_get_contents('/var/www/proyecto/public/logos/post_logo_educ.jpg')) ?>"></td>
+                    <td height="20px" width="9%" rowspan="3"><img class="mi-imagen" src="data:image/jpg;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/post_logo_educ.jpg')) ?>"></td>
                     <td height="1%" width="25%" rowspan="2">Encuesta de Opinión</td>
                     <td height="1%" width="12%" rowspan="1" class="t">Código: M00-SC-DP-020-R</td>
-                    <td height="1%" width="6%" rowspan="3"><img class="mi-imagen" src="data:image/jpg;base64,<?= base64_encode(file_get_contents('//var/www/proyecto/public/logos/TecNM_logo.png')) ?>"></td>
+                    <td height="1%" width="6%" rowspan="3"><img class="mi-imagen" src="data:image/png;base64,<?= base64_encode(file_get_contents(FCPATH . 'logos/TecNM_logo.png')) ?>"></td>
                 </tr>
                 <tr>
                     <td rowspan="1" class="t">Revisión: 0</td>

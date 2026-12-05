@@ -90,6 +90,9 @@ use App\Controllers\Actualizacion\Curso;
         </div>
         <div>
             <?= validation_list_errors() ?>
+                <?php if ($error = session()->getFlashdata('error')): ?>
+                    <p class="alert alert-danger"><?= esc($error) ?></p>
+                <?php endif ?>
         </div>
     </div>
 </div>

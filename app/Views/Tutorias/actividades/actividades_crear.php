@@ -36,6 +36,7 @@ use App\Controllers\Tutorias\Actividad;
 											<td><?= esc($act->Id) ?></td>
 											<td><?= esc($act->Descripcion) ?></td>
 											<td>
+                                                <?php if (\App\Filters\SessionFilter::hasPermission('SuperUsuario')): ?>
 												<a data-bs-toggle="modal" data-bs-target="#Modal<?= $i ?>" class="btn btn-datatable btn-icon btn-transparent-dark" data-bs-toggle="tooltip" data-bs-title="Eliminar"><i class="fa-regular fa-trash-can"></i></a>
 												<div class="modal fade" id="Modal<?= $i ?>" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
 													<div class="modal-dialog">
@@ -49,11 +50,15 @@ use App\Controllers\Tutorias\Actividad;
 															</div>
 															<div class="modal-footer">
 																<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-																<a href="<?= url_to('\\' . Actividad::class . '::delateActividad', $act->Id) ?>" class="btn btn-primary">Si</a>
+																<form class="d-inline" method="post" action="<?= url_to('\\' . Actividad::class . '::delateActividad', $act->Id) ?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Si</button>
+                                </form>
 															</div>
 														</div>
 													</div>
 												</div>
+                                                <?php endif ?>
 											</td>
 										</tr>
 									<?php endforeach ?>

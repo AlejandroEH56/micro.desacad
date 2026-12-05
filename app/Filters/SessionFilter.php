@@ -3,6 +3,7 @@
 namespace App\Filters;
 
 use App\Controllers\Login;
+use App\Models\Actualizacion\UsuarioModel;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -12,19 +13,28 @@ class SessionFilter implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
 
-        // Do something here
-        $rbac = service('rbac');
-        $permiso = $arguments[0];
-        $IDPuesto = session()->get('iDpuesto');
-        if (empty($IDPuesto)) {
-            // En caso de que no haya una sesion se retorna al login
-            return redirect()->to(url_to('\\' . Login::class .'::login'))->with('error','No ha iniciado sesion.');
+        $session = session();
+        $userId = (int) ($session->get('usuario')->Id ?? 0);
+        $position = (int) $session->get('iDpuesto');
+        if (!$userId || !$position || model(UsuarioModel::class)->puesto($userId) !== $position) {
+            $session->remove(['usuario', 'iDpuesto']);
+            return redirect()->to(url_to('\\' . Login::class . '::login'))->with('error', 'No ha iniciado sesión.');
         }
-        // // Ensure $permiso is a string or scalar, not an object
-        if (!$rbac->check($permiso, $IDPuesto)) {
-            // En caso de que no tenga los permisos redirigir a pagina segura (que no requiera permisos)
-            return redirect()->to(base_url('/menu_principal'))->with('mensaje','No cuenta con los permisos suficientes.');
+
+        foreach ($arguments ?? [] as $permission) {
+            if (self::hasPermission($permission)) {
+                return null;
+            }
         }
+
+        return redirect()->to(base_url('/menu_principal'))->with('mensaje', 'No cuenta con los permisos suficientes.');
+    }
+
+    public static function hasPermission(string $permission): bool
+    {
+        $position = session()->get('iDpuesto');
+
+        return !empty($position) && service('rbac')->check($permission, $position);
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

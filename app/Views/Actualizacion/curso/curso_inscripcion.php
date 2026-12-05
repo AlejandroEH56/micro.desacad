@@ -58,7 +58,10 @@ use App\Controllers\Actualizacion\Curso;
                     </tbody>
                 </table> 
                 <div class="text-center">
-                    <a class="btn btn-primary shadow" href="<?= url_to('\\' . Curso::class .'::inscribir', $curso->Id, $usuario->Id )?>">Inscribirme</a>
+                    <form class="d-inline" method="post" action="<?= url_to('\\' . Curso::class .'::inscribir', $curso->Id, $usuario->Id )?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary shadow">Inscribirme</button>
+                                </form>
                 </div>
             </form>
         </div>

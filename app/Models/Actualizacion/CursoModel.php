@@ -131,7 +131,7 @@ class CursoModel extends Model
             FROM (((curso AS c JOIN periodo_curso AS p ON p.Id = c.Id_Periodo)
                 JOIN imparte_curso AS ic ON ic.Id_Curso = c.Id)
                 JOIN Desarrollo.usuario AS u ON u.Id = ic.Id_Usuario)
-            WHERE c.Inicia > NOW()
+            WHERE c.Inicia > CURRENT_DATE AND NOT c.Bloqueado AND NOT COALESCE(c.Concluido, 0)
             GROUP BY c.Id, ic.Id_Curso
             EXCEPT
             SELECT
@@ -171,7 +171,7 @@ class CursoModel extends Model
                 JOIN Desarrollo.usuario AS u ON u.Id = i.Id_Usuario
                 JOIN curso AS c ON c.Id = i.Id_Curso
             WHERE
-            u.Id = $id_usuario
+            u.Id = $id_usuario AND c.Concluido
         EOL;
         $query = $this->db->query($sql);
         $rows = $query->getCustomResultObject(\App\Entities\Actualizacion\Curso::class);
@@ -401,32 +401,58 @@ class CursoModel extends Model
     
     }
     
-    Public function contCapacidad(int $id_curso){
-        $sql = <<<EOL
-            SELECT 
-                COUNT(i.Id_Curso) AS TotalInscripciones,
-                c.Capacidad
-            FROM
-                curso AS c
-            LEFT JOIN inscripcion AS i ON c.Id = i.Id_Curso
-            WHERE 
-                c.Id = $id_curso
-            GROUP BY c.Capacidad
-        EOL;
-        $query = $this->db->query($sql);
-        $row = $query->getRow();
-
-        if ($row) {
-            // Si las inscripciones son menores que la capacidad, devolver true (se puede inscribir más personas)
-            return $row->TotalInscripciones < $row->Capacidad;
+    public function contCapacidad(int $id): bool
+    {
+        $course = $this->get($id);
+        if (!$course || $course->Bloqueado || $course->Concluido || $course->Inicia <= date('Y-m-d')) {
+            return false;
         }
 
-        // Si no hay registros o hay un error, no se puede inscribir más personas
-        return false;
+        return $this->db->table('inscripcion')->where('Id_Curso', $id)->countAllResults() < (int) $course->Capacidad;
     }
 
-    public function concluir(int $id_curso, string $fecha){
-        $this->update($id_curso, ['Concluido' => $fecha ]);
+    public function updateDetails(int $id, array $fields): bool
+    {
+        if (!$this->db->transBegin()) {
+            return false;
+        }
+
+        $committed = false;
+        try {
+            $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+            $course = $this->db->query('SELECT Id FROM curso WHERE Id = ?' . $lock, [$id]);
+            if (!$course || !$course->getRowArray()) {
+                return false;
+            }
+
+            $enrolled = $this->db->table('inscripcion')->where('Id_Curso', $id)->countAllResults();
+
+            $committed = (int) $fields['Capacidad'] >= $enrolled && $this->update($id, $fields)
+                && $this->db->transStatus() && $this->db->transCommit();
+
+            return $committed;
+        } finally {
+            if (!$committed) {
+                $this->db->transRollback();
+            }
+        }
+    }
+
+    public function concluir(int $id, string $date): bool
+    {
+        if (!$this->get($id)) {
+            return false;
+        }
+
+        foreach ($this->db->getFieldData($this->table) as $column) {
+            if (strcasecmp($column->name, 'Concluido') === 0) {
+                $completed = in_array(strtolower($column->type), ['date', 'datetime', 'timestamp'], true) ? $date : 1;
+
+                return $this->update($id, ['Concluido' => $completed]);
+            }
+        }
+
+        return false;
     }
 
     public function yaConcluido(int $id_curso):bool {

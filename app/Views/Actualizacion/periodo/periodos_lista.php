@@ -43,7 +43,10 @@ use App\Controllers\Actualizacion\Periodo;
                                     </div>
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-                                        <a href="<?= url_to('\\' . Periodo::class .'::delete', $periodo->Id)?>" class="btn btn-primary">Si</a>
+                                        <form class="d-inline" method="post" action="<?= url_to('\\' . Periodo::class .'::delete', $periodo->Id)?>">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-primary">Si</button>
+                                </form>
                                     </div>
                                 </div>
                             </div>

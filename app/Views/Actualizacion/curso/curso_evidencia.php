@@ -6,7 +6,7 @@ use App\Controllers\Actualizacion\Curso;
     <div class="card-body"> 
 		<div class="container-fluid">
             <div class="col-sm-4">
-            <?= session()->getFlashdata('error') ?>
+            <?= esc(session()->getFlashdata('error') ?? '') ?>
             <?= validation_list_errors() ?> 
                 <div class="form-group col">
                     <form enctype="multipart/form-data" action="<?= url_to('\\' . Curso::class .'::guardarImg') ?>" method="post"> 
@@ -14,7 +14,7 @@ use App\Controllers\Actualizacion\Curso;
                         <input type="hidden" name="Id_Curso" value="<?= esc($curso->Id)?>">
                         <div class="form-group">
                             <label for="formFileMultiple" class="form-label">Elige tu imagen</label>
-                            <input class="form-control" type="file" id="formFileMultiple" name="Imagen" accept="image/*" multiple>
+                            <input class="form-control" type="file" id="formFileMultiple" name="Imagen" accept="image/jpeg,image/png,image/gif,image/webp" required>
                         </div>
                         <br>
                         <div class="text-center">

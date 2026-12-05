@@ -17,9 +17,9 @@ class App extends BaseConfig
      *
      *    http://example.com/
      */
-    //public string $baseURL = 'http://localhost:8080/';
+    public string $baseURL = 'http://localhost:8080/';
     //public string $baseURL = 'https://micro.huatusco.tecnm.mx/desacad/';
-    public string $baseURL = 'https://micro.huatusco.tecnm.mx/233/';
+    //public string $baseURL = 'https://micro.huatusco.tecnm.mx/233/';
 
     /**
      * Allowed Hostnames in the Site URL other than the hostname in the baseURL.
@@ -34,6 +34,9 @@ class App extends BaseConfig
      * @phpstan-var list<string>
      */
     public array $allowedHostnames = [];
+
+    /** Characters allowed in URI segments. */
+    public string $permittedURIChars = 'a-z 0-9~%.:_\-';
 
     /**
      * --------------------------------------------------------------------------
@@ -449,4 +452,14 @@ class App extends BaseConfig
      * @see http://www.w3.org/TR/CSP/
      */
     public bool $CSPEnabled = false;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        if (ENVIRONMENT === 'development'
+            && in_array(parse_url($this->baseURL, PHP_URL_HOST), ['127.0.0.1', 'localhost'], true)) {
+            $this->allowedHostnames = array_merge($this->allowedHostnames, ['127.0.0.1', 'localhost']);
+        }
+    }
 }

@@ -39,18 +39,18 @@ $routes->group('rol', function ($routes) {
     //$routes->get('tutorado/tutoria/tutorias/(:num)',                        [Tutorado::class, 'findTutoria']);
 
     // --- Rutas exclusivas TUTORES ---
-    $routes->get('tutorado/mostrar',                                        [Tutorado::class, 'showTutores']);
-    $routes->get('tutorado/actualizar/(:num)',                              [Tutorado::class, 'showUpdateTutor']);
-    $routes->post('tutorado/update/(:num)',                                 [Tutorado::class, 'updateTutor']);
+    $routes->get('tutorado/mostrar',                                        [Tutorado::class, 'showTutores'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->get('tutorado/actualizar/(:num)',                              [Tutorado::class, 'showUpdateTutor'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->post('tutorado/update/(:num)',                                 [Tutorado::class, 'updateTutor'], ['filter' => 'sessionfilter:SuperUsuario']);
 
-    $routes->get('tutorado/tutores',                                       [Tutor::class, 'showListaTutores']);
-    $routes->get('tutorado/agregar',                                       [Tutor::class, 'showCreateTutor']);
-    $routes->post('tutorado/agregar',                                      [Tutor::class, 'createTutor']);
+    $routes->get('tutorado/tutores',                                       [Tutor::class, 'showListaTutores'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->get('tutorado/agregar',                                       [Tutor::class, 'showCreateTutor'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->post('tutorado/agregar',                                      [Tutor::class, 'createTutor'], ['filter' => 'sessionfilter:SuperUsuario']);
 
     $routes->get('tutorado/tutor/grupos/(:num)',                            [Grupo::class, 'showGrupos']);
     $routes->get('tutorado/tutor/grupos/menu/(:num)/(:num)',                [Grupo::class, 'gruposMenu']);
-    $routes->get('tutorado/add/grupo',                                      [Grupo::class, 'ShowAddGrupo']);
-    $routes->post('tutorado/add/grupo',                                     [Grupo::class, 'addGrupo']);
+    $routes->get('tutorado/add/grupo',                                      [Grupo::class, 'ShowAddGrupo'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->post('tutorado/add/grupo',                                     [Grupo::class, 'addGrupo'], ['filter' => 'sessionfilter:SuperUsuario']);
 
     $routes->get('tutorado/indiviaduales/(:num)/(:num)',                            [Canalizacion::class, 'showIndividuales']);
     $routes->get('tutorado/add/individual/(:num)',                                  [Canalizacion::class, 'showAddIndividual']);
@@ -62,22 +62,19 @@ $routes->group('rol', function ($routes) {
 
     $routes->get('tutorado/actividad',                                      [Actividad::class, 'showActividad']);
     $routes->post('tutorado/actividad/crear',                               [Actividad::class, 'crearActividad']);
-    $routes->get('tutorado/actividad/delate/(:num)',                        [Actividad::class, 'delateActividad']);
+    $routes->post('tutorado/actividad/delate/(:num)',                        [Actividad::class, 'delateActividad'], ['filter' => 'sessionfilter:SuperUsuario']);
 
     $routes->get('tutorado/tutorados/Informe/(:num)',                       [Formatos::class, 'impInforme']);
     $routes->get('tutorado/tutorados/Seguimiento/(:num)',                   [Formatos::class, 'impSeguimiento']);
 
     $routes->get('alumnos',                                                 [Alumno::class, 'showAlumnos']);
-    $routes->get('alumnos/crear',                                           [Alumno::class, 'showCrearAlumno'], ['filter' => 'tutoriafilter:SuperUsuario']);
-    $routes->post('alumnos/crear',                                          [Alumno::class, 'crearAlumno']);
+    $routes->get('alumnos/crear',                                           [Alumno::class, 'showCrearAlumno'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->post('alumnos/crear',                                          [Alumno::class, 'crearAlumno'], ['filter' => 'sessionfilter:SuperUsuario']);
     //$routes->get('alumnos/delate/(:num)',                                   [Alumno::class, 'delateAlumno']); --- NO EXISTE
 
     $routes->get('periodos',                                                [Periodo::class, 'showPeriodos']);
-    $routes->get('periodos/agregar',                                        [Periodo::class, 'showAddPeriodo'], ['filter' => 'tutoriafilter:SuperUsuario']);
-    $routes->post('periodos/agregar',                                       [Periodo::class, 'addPeriodo']);
-    $routes->get('periodos/actualizar/(:num)',                              [Periodo::class, 'updatePeriodo'], ['filter' => 'tutoriafilter:SuperUsuario']);
-    $routes->post('periodos/update',                                        [Periodo::class, 'updatePeriodo']);
+    $routes->get('periodos/agregar',                                        [Periodo::class, 'showAddPeriodo'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->post('periodos/agregar',                                       [Periodo::class, 'addPeriodo'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->get('periodos/actualizar/(:num)',                              [Periodo::class, 'updatePeriodo'], ['filter' => 'sessionfilter:SuperUsuario']);
+    $routes->post('periodos/update',                                        [Periodo::class, 'updatePeriodo'], ['filter' => 'sessionfilter:SuperUsuario']);
 });
-
-/// Grupo de rutas para tutores
-$routes->group('rol', ['filter' => 'sessionfilter:Docente'], function ($routes) {});

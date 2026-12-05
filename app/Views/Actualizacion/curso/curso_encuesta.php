@@ -6,14 +6,15 @@ use App\Controllers\Actualizacion\Curso;
     <div class="card-body"> 
 		<div class="container-fluid">
 
-		<?= session()->getFlashdata('error') ?>
 		<?= validation_list_errors() ?> 
         <div class="sbp-preview">
             <div class="sbp-preview-content">
-				<form action="<?= url_to('\\' . Curso::class .'::saveEncuesta', $id_inscripcion) ?>" method="post" >
+                <?php if ($message = session()->getFlashdata('error')): ?>
+                    <p class="alert alert-danger"><?= esc($message) ?></p>
+                <?php endif ?>
+                <form action="<?= url_to('\\' . Curso::class .'::saveEncuesta', $id_inscripcion) ?>" method="post" >
 				    <?= csrf_field() ?>
                     <div class="row gx-3 mb-3">
-                    <input type="hidden" name="Id_Inscripcion" value="<?= esc($id_inscripcion)?>">
                         <style>
                             .girada td:not(:first-child) {
                                 writing-mode: vertical-rl;
@@ -37,13 +38,13 @@ use App\Controllers\Actualizacion\Curso;
                                         <?php $seccion = $pregunta['Seccion'] ?>
                                         <tr>
                                             <td colspan="6" class="bg-light text-center">
-                                                <?= $pregunta['Seccion'] ?>
+                                                <?= esc($pregunta['Seccion']) ?>
                                             </td>
                                         </tr>
                                     <?php endif ?>
                                     <tr>
                                         <th>
-                                            <?= $pregunta['Pregunta'] ?>
+                                            <?= esc($pregunta['Pregunta']) ?>
                                         </th>
                                         <?php for($i = 5; $i > 0; $i--): ?>
                                             <td style="white-space: nowrap;">
