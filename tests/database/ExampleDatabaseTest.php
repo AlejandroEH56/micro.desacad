@@ -12,11 +12,13 @@ final class ExampleDatabaseTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
 
+    protected $DBGroup = 'tests';
+
     protected $seed = ExampleSeeder::class;
 
     public function testModelFindAll()
     {
-        $model = new ExampleModel();
+        $model = new ExampleModel($this->db);
 
         // Get every row created by ExampleSeeder
         $objects = $model->findAll();
@@ -27,7 +29,7 @@ final class ExampleDatabaseTest extends CIUnitTestCase
 
     public function testSoftDeleteLeavesRow()
     {
-        $model = new ExampleModel();
+        $model = new ExampleModel($this->db);
         $this->setPrivateProperty($model, 'useSoftDeletes', true);
         $this->setPrivateProperty($model, 'tempUseSoftDeletes', true);
 

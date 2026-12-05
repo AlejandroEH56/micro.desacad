@@ -37,7 +37,7 @@ class CursoModel extends Model
                 pc.Nombre AS Periodo
             FROM
                     imparte_curso AS ic
-                    JOIN Desarrollo.usuario AS u on u.id = ic.Id_Usuario
+                    JOIN usuario AS u on u.id = ic.Id_Usuario
                 RIGHT JOIN curso AS c on c.id = ic.Id_Curso
                     JOIN periodo_curso AS pc on pc.Id = c.Id_Periodo
             WHERE 
@@ -68,7 +68,7 @@ class CursoModel extends Model
                 c.Folio,
                 pc.Nombre AS Periodo
             FROM           imparte_curso AS ic
-                      JOIN Desarrollo.usuario AS u on u.Id = ic.Id_Usuario
+                      JOIN usuario AS u on u.Id = ic.Id_Usuario
                 RIGHT JOIN curso AS c on c.Id = ic.Id_Curso
                       JOIN periodo_curso AS pc on pc.Id = c.Id_Periodo
             GROUP BY
@@ -96,9 +96,9 @@ class CursoModel extends Model
                 e.Id IS NOT NULL AS encuesta
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
                 JOIN curso AS c ON c.Id = i.Id_Curso
                 LEFT JOIN encuesta AS e ON e.Id_Inscripcion = i.Id
@@ -130,7 +130,7 @@ class CursoModel extends Model
                 p.Nombre AS Periodo 
             FROM (((curso AS c JOIN periodo_curso AS p ON p.Id = c.Id_Periodo)
                 JOIN imparte_curso AS ic ON ic.Id_Curso = c.Id)
-                JOIN Desarrollo.usuario AS u ON u.Id = ic.Id_Usuario)
+                JOIN usuario AS u ON u.Id = ic.Id_Usuario)
             WHERE c.Inicia > CURRENT_DATE AND NOT c.Bloqueado AND NOT COALESCE(c.Concluido, 0)
             GROUP BY c.Id, ic.Id_Curso
             EXCEPT
@@ -150,7 +150,7 @@ class CursoModel extends Model
             FROM ((((curso AS c JOIN inscripcion AS i ON c.Id = i.Id_Curso)
                 JOIN periodo_curso AS p ON p.Id = c.Id_Periodo)
                 JOIN imparte_curso AS ic ON ic.Id_Curso = c.Id)
-                JOIN Desarrollo.usuario AS u ON u.Id = ic.Id_Usuario)
+                JOIN usuario AS u ON u.Id = ic.Id_Usuario)
             WHERE i.Id_Usuario = $id_usuario
             GROUP BY c.Id, p.Id, ic.Id_Curso
             EOL;      
@@ -168,7 +168,7 @@ class CursoModel extends Model
             c.Objetivo
             FROM
                     inscripcion AS i
-                JOIN Desarrollo.usuario AS u ON u.Id = i.Id_Usuario
+                JOIN usuario AS u ON u.Id = i.Id_Usuario
                 JOIN curso AS c ON c.Id = i.Id_Curso
             WHERE
             u.Id = $id_usuario AND c.Concluido
@@ -205,7 +205,7 @@ class CursoModel extends Model
                 pc.Nombre AS Periodo
             FROM
                     imparte_curso AS ic
-                    JOIN Desarrollo.usuario AS u on u.id = ic.Id_Usuario
+                    JOIN usuario AS u on u.id = ic.Id_Usuario
                 RIGHT JOIN curso AS c on c.id = ic.Id_Curso
                     JOIN inscripcion AS i ON i.Id_Curso = c.Id
                     JOIN periodo_curso AS pc on pc.Id = c.Id_Periodo
@@ -230,9 +230,9 @@ class CursoModel extends Model
                 u.Sexo
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
                 JOIN curso AS c ON c.Id = i.Id_Curso
             WHERE 
@@ -289,9 +289,9 @@ class CursoModel extends Model
                 u.Sexo
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
                 JOIN curso AS c ON c.Id = i.Id_Curso
             WHERE 
@@ -315,7 +315,7 @@ class CursoModel extends Model
             c.Concluido
             FROM
                     imparte_curso AS ic
-                JOIN Desarrollo.usuario AS u ON u.Id = ic.Id_Usuario
+                JOIN usuario AS u ON u.Id = ic.Id_Usuario
                 JOIN curso AS c ON c.Id = ic.Id_Curso
             WHERE u.Id = $id_usuario
             EOL; 
@@ -335,9 +335,9 @@ class CursoModel extends Model
                 u.Sexo
             FROM
                     usuario AS u
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.grado AS g ON u.Id = g.Id_Usuario
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN grado AS g ON u.Id = g.Id_Usuario
+                JOIN organigrama AS o ON o.Id = up.Id_Organigrama
                 JOIN inscripcion AS i ON i.Id_Usuario = u.Id
                 JOIN curso AS c ON c.Id = i.Id_Curso
             WHERE 
@@ -359,7 +359,7 @@ class CursoModel extends Model
                 '' AS Respuestas
             FROM
                 inscripcion AS i
-                JOIN Desarrollo.usuario AS u ON u.Id = i.Id_Usuario
+                JOIN usuario AS u ON u.Id = i.Id_Usuario
                 JOIN curso AS c ON c.Id = i.Id_Curso
                 JOIN encuesta AS e ON e.Id_Inscripcion = i.Id
             WHERE c.Id = $id_curso

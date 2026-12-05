@@ -2,6 +2,7 @@
 
 namespace App\Models\Tutorias;
 
+use App\Database\Schema;
 use CodeIgniter\Model;
 
 class TutoriaModel extends Model
@@ -103,6 +104,7 @@ class TutoriaModel extends Model
 
     public function findTutorias(int $id_grupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
                 tg.Id AS Id_Tutoria,
@@ -113,7 +115,7 @@ class TutoriaModel extends Model
                 tg.Horas,
                 tg.Fecha
             FROM 
-                    Desarrollo.usuario AS u
+                    {$desarrollo}.usuario AS u
                 JOIN tutor AS t ON t.Id_Usuario = u.Id
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN tutoria_grupal AS tg ON tg.Id_Grupo = g.Id
@@ -156,7 +158,7 @@ class TutoriaModel extends Model
             SELECT
             g.Id AS Id_Grupo
             FROM
-                tutorias.grupo AS g
+                grupo AS g
             WHERE
                 g.Id = $id
         EOL;
@@ -170,7 +172,7 @@ class TutoriaModel extends Model
             SELECT
             tg.Id AS Id_Tutoria
             FROM
-                tutorias.tutoria_grupal AS tg
+                tutoria_grupal AS tg
             WHERE
                 tg.Id = $id
         EOL;

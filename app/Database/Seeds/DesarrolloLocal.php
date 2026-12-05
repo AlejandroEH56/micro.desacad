@@ -2,6 +2,7 @@
 
 namespace App\Database\Seeds;
 
+use App\Database\Schema;
 use App\Models\Actualizacion\UsuarioModel;
 use CodeIgniter\Database\Seeder;
 use PDO;
@@ -26,6 +27,7 @@ class DesarrolloLocal extends Seeder
             return;
         }
 
+        $tutorias = Schema::identifier('tutorias');
         $today = date('Y-m-d');
         $this->db->transException(true)->transStart();
         $this->db->table('usuario')->insert([
@@ -66,15 +68,15 @@ class DesarrolloLocal extends Seeder
             'Pregunta' => '¿El curso cumplió su objetivo?',
         ]);
 
-        $this->db->table('tutorias.periodo_escolar')->insert(['Nombre' => 'Periodo de prueba', 'Inicia' => $today]);
+        $this->db->table("{$tutorias}.periodo_escolar")->insert(['Nombre' => 'Periodo de prueba', 'Inicia' => $today]);
         $periodId = $this->db->insertID();
-        $this->db->table('tutorias.programa_educativo')->insert(['Nombre' => 'Programa de prueba']);
+        $this->db->table("{$tutorias}.programa_educativo")->insert(['Nombre' => 'Programa de prueba']);
         $programId = $this->db->insertID();
-        $this->db->table('tutorias.actividades')->insert(['Descripcion' => 'Actividad de prueba']);
-        $this->db->table('tutorias.departamento')->insert(['Nombre' => 'Departamento de prueba']);
-        $this->db->table('tutorias.tutor')->insert(['Id_Usuario' => $userId, 'Inicia' => $today]);
+        $this->db->table("{$tutorias}.actividades")->insert(['Descripcion' => 'Actividad de prueba']);
+        $this->db->table("{$tutorias}.departamento")->insert(['Nombre' => 'Departamento de prueba']);
+        $this->db->table("{$tutorias}.tutor")->insert(['Id_Usuario' => $userId, 'Inicia' => $today]);
         $tutorId = $this->db->insertID();
-        $this->db->table('tutorias.grupo')->insert([
+        $this->db->table("{$tutorias}.grupo")->insert([
             'Id_Periodo' => $periodId,
             'Id_Tutor' => $tutorId,
             'Id_Programa' => $programId,
@@ -83,7 +85,7 @@ class DesarrolloLocal extends Seeder
             'Semestre' => 1,
         ]);
         $groupId = $this->db->insertID();
-        $this->db->table('tutorias.alumno')->insert([
+        $this->db->table("{$tutorias}.alumno")->insert([
             'Nombre' => 'Alumna',
             'Primer_Apellido' => 'De',
             'Segundo_Apellido' => 'Prueba',
@@ -91,7 +93,7 @@ class DesarrolloLocal extends Seeder
             'Nc' => '000000001',
             'Sexo' => 'M',
         ]);
-        $this->db->table('tutorias.tutorado')->insert([
+        $this->db->table("{$tutorias}.tutorado")->insert([
             'Id_Alumno' => $this->db->insertID(),
             'Id_Grupo' => $groupId,
             'Fecha' => $today,

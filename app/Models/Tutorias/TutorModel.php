@@ -2,6 +2,7 @@
 
 namespace App\Models\Tutorias;
 
+use App\Database\Schema;
 use CodeIgniter\Model;
 
 class TutorModel extends Model
@@ -38,14 +39,15 @@ class TutorModel extends Model
 
     public function findUsuarios()
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
         SELECT
         u.Id AS Id_Usuario,
         CONCAT(u.Nombre, " ", u.Primer_Apellido, " ", u.Segundo_Apellido) AS Nombre
         FROM
-                Desarrollo.usuario AS u
-            JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-            JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                {$desarrollo}.usuario AS u
+            JOIN {$desarrollo}.usuario_puesto AS up ON up.Id_Usuario = u.Id
+            JOIN {$desarrollo}.organigrama AS o ON o.Id = up.Id_Organigrama
         LEFT JOIN tutor AS t ON t.Id_Usuario = u.Id
         WHERE
             (o.Cargo_H = 'Docente' OR o.Cargo_M = 'Docente')
@@ -58,6 +60,7 @@ class TutorModel extends Model
 
     public function findTutores()
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
             u.Id AS Id_Usuario,
@@ -67,10 +70,10 @@ class TutorModel extends Model
             t.Termina,
             t.Id
             FROM 
-                    Desarrollo.usuario AS u 
+                    {$desarrollo}.usuario AS u
                 JOIN tutor AS t ON t.Id_Usuario = u.Id
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                JOIN {$desarrollo}.usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN {$desarrollo}.organigrama AS o ON o.Id = up.Id_Organigrama
             WHERE
                 o.Cargo_H = 'Docente'
                 OR

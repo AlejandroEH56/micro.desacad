@@ -2,6 +2,7 @@
 
 namespace App\Models\Tutorias;
 
+use App\Database\Schema;
 use CodeIgniter\Model;
 use App\Entities\Tutorias\Tutorado as TutoradoEntity;
 
@@ -56,6 +57,7 @@ class TutoradoModel extends Model
 
     public function findTutor()
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
             t.Id,   
@@ -70,7 +72,7 @@ class TutoradoModel extends Model
             pe.Nombre AS Periodo
             FROM
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN programa_educativo AS pre ON pre.Id = g.Id_Programa
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
@@ -82,6 +84,7 @@ class TutoradoModel extends Model
 
     public function findTutorado(int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
                 t.Id,
@@ -96,7 +99,7 @@ class TutoradoModel extends Model
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
                 JOIN alumno AS a ON a.Id = tt.Id_Alumno
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario  
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN periodo_escolar AS pes ON pes.Id = g.Id_Periodo
                 JOIN programa_educativo AS pro ON pro.Id = g.Id_Programa
                                 
@@ -110,6 +113,7 @@ class TutoradoModel extends Model
 
     public function tutoradosIndividuales(int $id, int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
         SELECT 
             a.Id AS Id_Alumno,
@@ -120,7 +124,7 @@ class TutoradoModel extends Model
             ti.Id AS Id_Tutoria
         FROM 
             tutor AS t
-            JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+            JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
             JOIN grupo AS g ON g.Id_Tutor = t.Id
             JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
             JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
@@ -168,12 +172,13 @@ class TutoradoModel extends Model
 
     public function tutoradosTutoria(int $idAlumno, int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
         SELECT
         ti.Id AS Id_Tutoria
         FROM
                 tutor AS t
-            JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+            JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
             JOIN grupo AS g ON g.Id_Tutor = t.Id
             JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
             JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
@@ -191,6 +196,7 @@ class TutoradoModel extends Model
 
     public function dataTutor(int $id)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
             concat( u.Nombre, " ", u.Primer_Apellido, " ", u.Segundo_Apellido) AS Tutor,
@@ -198,10 +204,10 @@ class TutoradoModel extends Model
             u.Email,
             o.Nombre AS Puesto
             FROM
-                    Desarrollo.usuario AS u
-                JOIN tutorias.tutor AS t ON t.Id_Usuario = u.Id
-                JOIN Desarrollo.usuario_puesto AS up ON up.Id_Usuario = u.Id
-                JOIN Desarrollo.organigrama AS o ON o.Id = up.Id_Organigrama
+                    {$desarrollo}.usuario AS u
+                JOIN tutor AS t ON t.Id_Usuario = u.Id
+                JOIN {$desarrollo}.usuario_puesto AS up ON up.Id_Usuario = u.Id
+                JOIN {$desarrollo}.organigrama AS o ON o.Id = up.Id_Organigrama
             WHERE
                 t.Id = $id
                 AND IF(up.Termina IS NOT NULL, up.termina >= NOW(), TRUE);
@@ -231,6 +237,7 @@ class TutoradoModel extends Model
     }
     public function findTutorados(int $id)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
                 a.Id AS Id_Alumno,
@@ -241,7 +248,7 @@ class TutoradoModel extends Model
                 g.Id AS Id_Grupo
             FROM 
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
@@ -258,12 +265,13 @@ class TutoradoModel extends Model
     }
     public function userGrupo(int $id)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
                 g.Id AS Id_Grupo
             FROM 
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
@@ -280,6 +288,7 @@ class TutoradoModel extends Model
     }
     public function findIndividual(int $id_usuario)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
                 a.Id AS Id_Alumno,
@@ -290,7 +299,7 @@ class TutoradoModel extends Model
                 ti.Id AS Id_Tutoria
             FROM 
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
@@ -307,6 +316,7 @@ class TutoradoModel extends Model
 
     public function findCanalizacion(int $idTutor, int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
             a.Nc,
@@ -316,7 +326,7 @@ class TutoradoModel extends Model
             u.Id AS idTutor
             FROM
                 tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
                 JOIN alumno AS a ON a.Id = tt.Id_Alumno
@@ -334,6 +344,7 @@ class TutoradoModel extends Model
 
     public function tutoria(int $idAlumno, int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
         SELECT
         ti.Id AS Id_Tutoria,
@@ -341,7 +352,7 @@ class TutoradoModel extends Model
         g.Id AS Id_Grupo
         FROM
             tutor AS t
-            JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+            JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
             JOIN grupo AS g ON g.Id_Tutor = t.Id
             JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
             JOIN alumno AS a ON a.Id = tt.Id_Alumno
@@ -358,6 +369,7 @@ class TutoradoModel extends Model
     }
     public function canalizacionAlumno(int $idAlumno, int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
                 SELECT 
                 g.Id AS Id_Grupo,
@@ -372,7 +384,7 @@ class TutoradoModel extends Model
                 ti.Id AS Id_Tutoria
             FROM 
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
@@ -393,13 +405,14 @@ class TutoradoModel extends Model
 
     public function findTutores()
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
             concat( u.Nombre, " ", u.Primer_Apellido, " ", u.Segundo_Apellido) AS Tutor,
             t.Id
             FROM 
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
             EOL;
         $query = $this->db->query($sql);
         $rows = $query->getCustomResultObject(\App\Entities\Tutorias\Tutorado::class);
@@ -418,12 +431,13 @@ class TutoradoModel extends Model
 
     public function showGrupo(int $idTutor, int $idGrupo)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
             g.Id AS Id_Grupo
             FROM
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN tutorado AS tt ON tt.Id_Grupo = g.Id
                 JOIN alumno AS a ON a.Id = tt.Id_Alumno
@@ -476,6 +490,7 @@ class TutoradoModel extends Model
 
     public function seguimiento(int $id_canalizacion)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
                 concat( u.Nombre, " ", u.Primer_Apellido, " ", u.Segundo_Apellido) AS Tutor,
@@ -489,7 +504,7 @@ class TutoradoModel extends Model
                 p.Nombre AS Periodo
             FROM
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN programa_educativo AS pe ON pe.Id = g.Id_Programa
                 JOIN tutorado AS tu ON tu.Id_Grupo = g.Id
@@ -507,13 +522,14 @@ class TutoradoModel extends Model
 
     public function grupoAlum(int $id)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
             g.Id AS Id_Grupo
             FROM
                     grupo AS g
                 JOIN tutor AS tu ON tu.Id = g.Id_Tutor
-                JOIN Desarrollo.usuario AS u ON u.Id = tu.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = tu.Id_Usuario
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
             WHERE
                 u.Id = $id
@@ -525,6 +541,7 @@ class TutoradoModel extends Model
     }
     public function grupoTutoria(int $id)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT
                 concat( u.Nombre, " ", u.Primer_Apellido, " ", u.Segundo_Apellido) AS Tutor,
@@ -532,7 +549,7 @@ class TutoradoModel extends Model
                 p.Nombre AS Periodo
             FROM
                     tutor AS t
-                JOIN Desarrollo.usuario AS u ON u.Id = t.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = t.Id_Usuario
                 JOIN grupo AS g ON g.Id_Tutor = t.Id
                 JOIN programa_educativo AS pe ON pe.Id = g.Id_Programa
                 JOIN periodo_escolar AS p ON p.Id = g.Id_Periodo
@@ -630,6 +647,7 @@ class TutoradoModel extends Model
      */
     public function findGrupo(int $id)
     {
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
         SELECT 
         g.Id,
@@ -638,11 +656,11 @@ class TutoradoModel extends Model
         pe.Nombre AS Periodo,
         p.Nombre AS Carrera
         FROM
-            Desarrollo.usuario AS u
-            JOIN tutorias.tutor AS t ON t.Id_Usuario = u.Id
-            JOIN tutorias.grupo AS g ON g.Id_Tutor = t.Id
-            JOIN tutorias.periodo_escolar AS pe ON pe.Id = g.Id_Periodo
-            JOIN tutorias.programa_educativo AS p ON p.Id =g.Id_Programa
+            {$desarrollo}.usuario AS u
+            JOIN tutor AS t ON t.Id_Usuario = u.Id
+            JOIN grupo AS g ON g.Id_Tutor = t.Id
+            JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
+            JOIN programa_educativo AS p ON p.Id =g.Id_Programa
         WHERE
             t.Id = $id  
             AND IF(pe.Termina IS NOT NULL, pe.termina >= NOW(), TRUE)
@@ -670,8 +688,8 @@ class TutoradoModel extends Model
                     a.Sexo,
                     pe.Nombre AS Programa,
                     GROUP_CONCAT(asi.Fecha) AS Fecha_Asistencia
-                FROM tutorias.tutoria_grupal 
-                JOIN tutorias.tutorado AS t ON t.Id_Grupo = tutoria_grupal.Id_Grupo 
+                FROM tutoria_grupal
+                JOIN tutorado AS t ON t.Id_Grupo = tutoria_grupal.Id_Grupo
                 JOIN alumno AS a ON a.Id = t.Id_Alumno 
                 JOIN grupo ON grupo.Id = tutoria_grupal.Id_Grupo
                 JOIN programa_educativo AS pe ON pe.Id = grupo.Id_Programa

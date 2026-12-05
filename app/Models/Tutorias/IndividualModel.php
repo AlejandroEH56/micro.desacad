@@ -1,6 +1,7 @@
 <?php
 namespace App\Models\Tutorias;
 
+use App\Database\Schema;
 use CodeIgniter\Model;
 
 class IndividualModel extends Model
@@ -16,6 +17,7 @@ class IndividualModel extends Model
     }
 
     public function tutoradosSelect(int $id_usuario){
+        $desarrollo = Schema::identifier('default');
         $sql = <<<EOL
             SELECT 
             concat( a.Nombre, " ", a.Primer_Apellido, " ", a.Segundo_Apellido) AS Alumno,
@@ -25,7 +27,7 @@ class IndividualModel extends Model
                 JOIN alumno AS a ON a.Id = t.Id_Alumno
                 JOIN grupo AS g ON g.Id = t.Id_Grupo
                 JOIN tutor AS tu ON tu.Id = g.Id_Tutor
-                JOIN Desarrollo.usuario AS u ON u.Id = tu.Id_Usuario
+                JOIN {$desarrollo}.usuario AS u ON u.Id = tu.Id_Usuario
                 JOIN periodo_escolar AS pe ON pe.Id = g.Id_Periodo
             WHERE
                 u.Id = $id_usuario

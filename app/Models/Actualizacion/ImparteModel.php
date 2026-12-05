@@ -23,7 +23,7 @@ class ImparteModel extends Model
             ic.Cuando
         FROM
                 imparte_curso AS ic
-            RIGHT JOIN Desarrollo.usuario AS u on u.Id = ic.Id_Usuario
+            RIGHT JOIN usuario AS u on u.Id = ic.Id_Usuario
         WHERE 
             ic.Id_Curso = $id_curso
         EOL;
@@ -38,7 +38,7 @@ class ImparteModel extends Model
             *
         FROM
             usuario AS u
-            LEFT JOIN Desarrollo.usuario_puesto AS up on up.Id_Usuario = u.Id
+            LEFT JOIN usuario_puesto AS up on up.Id_Usuario = u.Id
         WHERE
             up.Id_Usuario IS NULL 
         EOL;

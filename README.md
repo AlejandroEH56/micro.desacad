@@ -35,7 +35,7 @@ mysql --user=root --password < app/Database/schema.mysql.sql
 cp .env.example .env
 ```
 
-El esquema reconstruido contiene las bases `Desarrollo` y `tutorias`. Conserva esos nombres y su capitalización porque hay consultas que leen de las dos bases. Los tipos e índices se infirieron del código. Los datos históricos requieren un respaldo.
+El esquema reconstruido crea las bases `Desarrollo` y `tutorias` por defecto. Las consultas entre módulos usan los nombres configurados en `.env` y requieren que los dos esquemas estén en la misma instancia MySQL. Si creas un laboratorio con otros nombres, usa esos nombres también en las referencias entre esquemas del SQL. Los tipos e índices se infirieron del código. Los datos históricos requieren un respaldo.
 
 En `.env`, configura ambos grupos de conexión con una cuenta MySQL local que tenga permisos de lectura y escritura sobre esas bases. Si usas un socket Unix, coloca su ruta absoluta en ambos campos `hostname`. Elige una contraseña de al menos 12 caracteres para `DESACAD_LOCAL_PASSWORD` y carga los datos ficticios.
 
@@ -58,6 +58,8 @@ python3 tests/smoke_local.py
 ```
 
 La prueba comprueba el inicio de sesión, los permisos administrativos, la ficha de usuario, la creación de cursos y tutorías, la asistencia y los PDF de ambos módulos. Cada ejecución agrega un curso y una tutoría de prueba. Para ejecutar también las cinco pruebas de la plantilla, usa PHPUnit 9.6 con `phpunit --no-coverage`.
+
+[Pruebas de RBAC con los esquemas de prueba](docs/pruebas/resultados-y-cobertura.md#validación-de-rbac-con-esquemas-de-prueba)
 
 ## 4. Consultar y publicar la documentación
 
